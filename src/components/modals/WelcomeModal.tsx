@@ -1,0 +1,190 @@
+import { useEffect, useState } from 'react';
+import { Compass, FilePlus2, Image as ImageIcon, Trash2 } from 'lucide-react';
+import { createDemoProject } from '../../model/demoProject';
+import { createBlankProject } from '../../model/schema';
+import {
+  deleteSavedProject,
+  listSavedProjects,
+  loadProjectFromDb,
+  type ProjectSummary,
+} from '../../persistence/storage';
+import { useMapStore } from '../../store/useMapStore';
+import { AtlasDialog } from './AtlasDialog';
+
+interface WelcomeModalProps {
+  open: boolean;
+  onClose: () => void;
+  onChooseBaseMapImport: () => void;
+}
+
+export function WelcomeModal({
+  open,
+  onClose,
+  onChooseBaseMapImport,
+}: WelcomeModalProps) {
+  const loadProject = useMapStore((s) => s.loadProject);
+  const [recent, setRecent] = useState<ProjectSummary[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    listSavedProjects()
+      .then(setRecent)
+      .catch(() => setRecent([]));
+  }, [open]);
+
+  const handleOpenDemo = () => {
+    loadProject(createDemoProject(), true);
+  };
+
+  const handleBlank = () => {
+    loadProject(createBlankProject('New Campaign Atlas'), true);
+  };
+
+  const handleImportBaseFirst = () => {
+    loadProject(createBlankProject('Imported Azgaar Atlas'), true);
+    onChooseBaseMapImport();
+  };
+
+  return (
+    <AtlasDialog
+      open={open}
+      onClose={onClose}
+      title="Welcome to TheSet_Map"
+      width="680px"
+    >
+      <p style={{ marginTop: 0, fontSize: '1.02rem' }}>
+        A chronological D&D cartography studio built for working with{' '}
+        <strong>Eras</strong>, <strong>node-linked straight lines</strong>,{' '}
+        <strong>icons</strong>, and <strong>Azgaar Fantasy Map Generator</strong>{' '}
+        exports.
+      </p>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))',
+          gap: '0.75rem',
+          marginBottom: '1.1rem',
+        }}
+      >
+        <button
+          type="button"
+          className="btn btn-primary"
+          style={{
+            flexDirection: 'column',
+            minHeight: '108px',
+            padding: '0.9rem',
+            whiteSpace: 'normal',
+            textAlign: 'center',
+          }}
+          onClick={handleOpenDemo}
+        >
+          <Compass size={26} />
+          <span>Open Demo Atlas</span>
+          <span style={{ fontSize: '0.85rem', fontWeight: 400, opacity: 0.92 }}>
+            “The Six-Tower Pact” (3 Eras + Hexagon)
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-atlas"
+          style={{
+            flexDirection: 'column',
+            minHeight: '108px',
+            padding: '0.9rem',
+            whiteSpace: 'normal',
+            textAlign: 'center',
+          }}
+          onClick={handleImportBaseFirst}
+        >
+          <ImageIcon size={26} />
+          <span>Import Azgaar / Map Image</span>
+          <span style={{ fontSize: '0.85rem', fontWeight: 400, opacity: 0.92 }}>
+            PNG, JPG, or SVG base map
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="btn"
+          style={{
+            flexDirection: 'column',
+            minHeight: '108px',
+            padding: '0.9rem',
+            whiteSpace: 'normal',
+            textAlign: 'center',
+          }}
+          onClick={handleBlank}
+        >
+          <FilePlus2 size={26} />
+          <span>Start Blank Canvas</span>
+          <span style={{ fontSize: '0.85rem', fontWeight: 400, color: 'var(--ink-secondary)' }}>
+            Draw fresh on parchment
+          </span>
+        </button>
+      </div>
+
+      {recent.length > 0 && (
+        <div>
+          <h2
+            style={{
+              margin: '0 0 0.5rem 0',
+              fontFamily: 'var(--font-display)',
+              fontSize: '1rem',
+            }}
+          >
+            Saved Locally in Browser
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+            {recent.map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.6rem',
+                  padding: '0.55rem 0.75rem',
+                  background: 'var(--bg-card)',
+                  border: '1.5px solid var(--border-warm)',
+                  borderRadius: 'var(--radius-sm)',
+                }}
+              >
+                <div>
+                  <strong>{item.name}</strong>
+                  <div style={{ fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
+                    {item.eraCount} Eras • {item.featureCount} features
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '0.4rem' }}>
+                  <button
+                    type="button"
+                    className="btn btn-compact btn-atlas"
+                    onClick={async () => {
+                      const loaded = await loadProjectFromDb(item.id);
+                      if (loaded) loadProject(loaded, true);
+                    }}
+                  >
+                    Open
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-compact btn-danger"
+                    aria-label={`Delete ${item.name}`}
+                    onClick={async () => {
+                      await deleteSavedProject(item.id);
+                      setRecent((prev) => prev.filter((r) => r.id !== item.id));
+                    }}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </AtlasDialog>
+  );
+}
