@@ -1,5 +1,135 @@
-import sampleAzgaarMapUrl from '../assets/sample-azgaar-map.jpg?inline';
+import cleanBaseMapUrl from '../assets/clean-base-map.jpg?inline';
 import { createId, type MapProject } from './schema';
+
+export const CLEAN_MAP_WIDTH = 1376;
+export const CLEAN_MAP_HEIGHT = 768;
+export const CLEAN_MAP_PIXELS_PER_MILE = 0.21;
+
+export function createCleanStarterProject(name = 'TheSet Atlas'): MapProject {
+  const projectId = createId();
+  const baseMapId = createId();
+
+  const era1Id = createId();
+  const era2Id = createId();
+  const era3Id = createId();
+
+  const layerRegionsId = createId();
+  const layerLinesId = createId();
+  const layerIconsId = createId();
+  const layerLabelsId = createId();
+  const layerSecretsId = createId();
+
+  return {
+    schemaVersion: 1,
+    id: projectId,
+    name,
+    updatedAt: new Date().toISOString(),
+    canvas: {
+      width: CLEAN_MAP_WIDTH,
+      height: CLEAN_MAP_HEIGHT,
+      backgroundColor: '#75857F',
+      defaultBaseMapAssetId: baseMapId,
+    },
+    scale: {
+      pixelsPerUnit: CLEAN_MAP_PIXELS_PER_MILE,
+      unit: 'mi',
+      showScaleBar: true,
+    },
+    grid: {
+      type: 'none',
+      cellSizeUnits: 250,
+      color: '#1C1B1A',
+      opacity: 0.18,
+    },
+    eras: [
+      {
+        id: era1Id,
+        name: 'First Age',
+        subtitle: 'Early Era',
+        order: 0,
+        baseMapAssetId: null,
+      },
+      {
+        id: era2Id,
+        name: 'Second Age',
+        subtitle: 'Middle Era',
+        order: 1,
+        baseMapAssetId: null,
+      },
+      {
+        id: era3Id,
+        name: 'Present Day',
+        subtitle: 'Current Era',
+        order: 2,
+        baseMapAssetId: null,
+      },
+    ],
+    layers: [
+      {
+        id: layerRegionsId,
+        name: 'Political Regions',
+        order: 0,
+        visible: true,
+        locked: false,
+        opacity: 0.85,
+        dmOnly: false,
+        eraSpan: { mode: 'timeless' },
+      },
+      {
+        id: layerLinesId,
+        name: 'Straight Lines & Routes',
+        order: 1,
+        visible: true,
+        locked: false,
+        opacity: 1,
+        dmOnly: false,
+        eraSpan: { mode: 'timeless' },
+      },
+      {
+        id: layerIconsId,
+        name: 'Icons & Markers',
+        order: 2,
+        visible: true,
+        locked: false,
+        opacity: 1,
+        dmOnly: false,
+        eraSpan: { mode: 'timeless' },
+      },
+      {
+        id: layerLabelsId,
+        name: 'Map Labels',
+        order: 3,
+        visible: true,
+        locked: false,
+        opacity: 1,
+        dmOnly: false,
+        eraSpan: { mode: 'timeless' },
+      },
+      {
+        id: layerSecretsId,
+        name: 'DM Secrets',
+        order: 4,
+        visible: true,
+        locked: false,
+        opacity: 1,
+        dmOnly: true,
+        eraSpan: { mode: 'timeless' },
+      },
+    ],
+    features: [],
+    assets: {
+      [baseMapId]: {
+        id: baseMapId,
+        kind: 'base-map',
+        name: 'Clean World Base Map',
+        mimeType: 'image/jpeg',
+        dataUrl: cleanBaseMapUrl,
+        width: CLEAN_MAP_WIDTH,
+        height: CLEAN_MAP_HEIGHT,
+      },
+    },
+  };
+}
 
 export function createDemoProject(): MapProject {
   const projectId = createId();
@@ -26,16 +156,16 @@ export function createDemoProject(): MapProject {
   return {
     schemaVersion: 1,
     id: projectId,
-    name: 'Western Reach Atlas',
+    name: 'Western Reach Atlas (Demo)',
     updatedAt: new Date().toISOString(),
     canvas: {
-      width: 1024,
-      height: 499,
+      width: CLEAN_MAP_WIDTH,
+      height: CLEAN_MAP_HEIGHT,
       backgroundColor: '#75857F',
       defaultBaseMapAssetId: baseMapId,
     },
     scale: {
-      pixelsPerUnit: 0.155,
+      pixelsPerUnit: CLEAN_MAP_PIXELS_PER_MILE,
       unit: 'mi',
       showScaleBar: true,
     },
@@ -121,7 +251,6 @@ export function createDemoProject(): MapProject {
       },
     ],
     features: [
-      // Era 1 territorial overlay on western islands
       {
         id: createId(),
         layerId: layerRegionsEra1Id,
@@ -130,12 +259,12 @@ export function createDemoProject(): MapProject {
         tags: ['league'],
         type: 'region',
         points: [
-          { x: 105, y: 245 },
-          { x: 245, y: 230 },
-          { x: 290, y: 345 },
-          { x: 240, y: 445 },
-          { x: 110, y: 420 },
-          { x: 82, y: 315 },
+          { x: 140, y: 375 },
+          { x: 330, y: 355 },
+          { x: 390, y: 530 },
+          { x: 325, y: 685 },
+          { x: 150, y: 645 },
+          { x: 110, y: 485 },
         ],
         fillColor: '#D4846A',
         fillOpacity: 0.24,
@@ -143,11 +272,9 @@ export function createDemoProject(): MapProject {
         strokeWidth: 1.5,
         strokeStyle: 'dashed',
         showLabel: false,
-        labelFontSize: 20,
+        labelFontSize: 22,
         labelColor: '#1C1B1A',
       },
-
-      // Era 2-3 shifted territorial overlay
       {
         id: createId(),
         layerId: layerRegionsLaterId,
@@ -156,11 +283,11 @@ export function createDemoProject(): MapProject {
         tags: ['charter'],
         type: 'region',
         points: [
-          { x: 325, y: 110 },
-          { x: 440, y: 95 },
-          { x: 465, y: 190 },
-          { x: 360, y: 210 },
-          { x: 315, y: 165 },
+          { x: 435, y: 170 },
+          { x: 590, y: 145 },
+          { x: 625, y: 292 },
+          { x: 485, y: 325 },
+          { x: 425, y: 255 },
         ],
         fillColor: '#6EA39B',
         fillOpacity: 0.26,
@@ -168,11 +295,9 @@ export function createDemoProject(): MapProject {
         strokeWidth: 1.5,
         strokeStyle: 'solid',
         showLabel: false,
-        labelFontSize: 18,
+        labelFontSize: 20,
         labelColor: '#1C1B1A',
       },
-
-      // Curved sea lane across western channel
       {
         id: createId(),
         layerId: layerRoutesId,
@@ -180,18 +305,16 @@ export function createDemoProject(): MapProject {
         tags: ['sea-lane'],
         type: 'path',
         points: [
-          { x: 255, y: 295 },
-          { x: 335, y: 250 },
-          { x: 410, y: 235 },
-          { x: 472, y: 268 },
+          { x: 342, y: 455 },
+          { x: 450, y: 385 },
+          { x: 550, y: 362 },
+          { x: 635, y: 412 },
         ],
         smooth: true,
         strokeColor: '#F8F7F4',
-        strokeWidth: 2,
+        strokeWidth: 2.2,
         lineStyle: 'dotted',
       },
-
-      // Interactive Watchpoint Icons bound by a live straight line
       {
         id: salyanNorthId,
         layerId: layerWatchpointsId,
@@ -199,15 +322,15 @@ export function createDemoProject(): MapProject {
         notes: 'Drag any watchpoint icon to update connected lines and distances live.',
         tags: ['beacon'],
         type: 'icon',
-        x: 205,
-        y: 262,
+        x: 275,
+        y: 403,
         iconKey: 'node',
-        size: 20,
+        size: 24,
         pinStyle: 'circle',
         color: '#1C1B1A',
         fillColor: '#F8F7F4',
         showLabel: true,
-        labelOffsetY: 18,
+        labelOffsetY: 20,
       },
       {
         id: salyanSouthId,
@@ -215,15 +338,15 @@ export function createDemoProject(): MapProject {
         name: 'South Haven',
         tags: ['port'],
         type: 'icon',
-        x: 225,
-        y: 392,
+        x: 302,
+        y: 603,
         iconKey: 'port',
-        size: 20,
+        size: 24,
         pinStyle: 'circle',
         color: '#1C1B1A',
         fillColor: '#F8F7F4',
         showLabel: true,
-        labelOffsetY: 18,
+        labelOffsetY: 20,
       },
       {
         id: westCoastId,
@@ -231,15 +354,15 @@ export function createDemoProject(): MapProject {
         name: 'Westgate Spire',
         tags: ['watchpoint'],
         type: 'icon',
-        x: 472,
-        y: 288,
+        x: 634,
+        y: 443,
         iconKey: 'waypoint',
-        size: 20,
+        size: 24,
         pinStyle: 'circle',
         color: '#1C1B1A',
         fillColor: '#F8F7F4',
         showLabel: true,
-        labelOffsetY: 18,
+        labelOffsetY: 20,
       },
       {
         id: battleSiteId,
@@ -249,18 +372,16 @@ export function createDemoProject(): MapProject {
         tags: ['battle'],
         eraSpanOverride: { mode: 'range', startEraId: era2Id, endEraId: null },
         type: 'icon',
-        x: 365,
-        y: 295,
+        x: 490,
+        y: 454,
         iconKey: 'swords',
-        size: 20,
+        size: 24,
         pinStyle: 'badge',
         color: '#A63A32',
         fillColor: '#F8F7F4',
         showLabel: true,
-        labelOffsetY: 18,
+        labelOffsetY: 20,
       },
-
-      // Bound straight-line triangle across the strait
       {
         id: createId(),
         layerId: layerWatchpointsId,
@@ -275,14 +396,12 @@ export function createDemoProject(): MapProject {
         ],
         closed: true,
         strokeColor: '#1C1B1A',
-        strokeWidth: 2,
+        strokeWidth: 2.2,
         lineStyle: 'dashed',
         arrowEnd: false,
         showDistances: true,
-        distanceLabelSize: 12,
+        distanceLabelSize: 13,
       },
-
-      // DM-Only Secret Conduit
       {
         id: secretWestId,
         layerId: layerSecretsId,
@@ -290,15 +409,15 @@ export function createDemoProject(): MapProject {
         notes: 'DM Secret: Hidden planar anchor beneath the western shoals.',
         tags: ['secret'],
         type: 'icon',
-        x: 155,
-        y: 332,
+        x: 208,
+        y: 511,
         iconKey: 'arcane',
-        size: 19,
+        size: 22,
         pinStyle: 'shield',
         color: '#F8F7F4',
         fillColor: '#6E4B7A',
         showLabel: true,
-        labelOffsetY: 18,
+        labelOffsetY: 20,
       },
       {
         id: secretEastId,
@@ -307,15 +426,15 @@ export function createDemoProject(): MapProject {
         notes: 'DM Secret: Subterranean destination node.',
         tags: ['secret'],
         type: 'icon',
-        x: 579,
-        y: 373,
+        x: 778,
+        y: 574,
         iconKey: 'ley-hex',
-        size: 19,
+        size: 22,
         pinStyle: 'shield',
         color: '#F8F7F4',
         fillColor: '#6E4B7A',
         showLabel: true,
-        labelOffsetY: 18,
+        labelOffsetY: 20,
       },
       {
         id: createId(),
@@ -330,22 +449,22 @@ export function createDemoProject(): MapProject {
         ],
         closed: false,
         strokeColor: '#6E4B7A',
-        strokeWidth: 2.2,
+        strokeWidth: 2.4,
         lineStyle: 'glow',
         arrowEnd: true,
         showDistances: true,
-        distanceLabelSize: 12,
+        distanceLabelSize: 13,
       },
     ],
     assets: {
       [baseMapId]: {
         id: baseMapId,
         kind: 'base-map',
-        name: 'Azgaar Reference Map',
+        name: 'Clean World Base Map',
         mimeType: 'image/jpeg',
-        dataUrl: sampleAzgaarMapUrl,
-        width: 1024,
-        height: 499,
+        dataUrl: cleanBaseMapUrl,
+        width: CLEAN_MAP_WIDTH,
+        height: CLEAN_MAP_HEIGHT,
       },
     },
   };

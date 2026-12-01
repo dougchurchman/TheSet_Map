@@ -1,7 +1,6 @@
-import type React from 'react';
-import { useRef } from 'react';
-import { Copy, Trash2, Unlink, Upload, X } from 'lucide-react';
-import { BUILT_IN_ICONS, resolveBuiltInIcon } from '../../assets/fantasyIcons';
+import { useEffect, useState } from 'react';
+import { ChevronRight, Copy, Trash2, Unlink, X } from 'lucide-react';
+import { resolveBuiltInIcon } from '../../assets/fantasyIcons';
 import { getSortedEras, getSortedLayers } from '../../model/chronology';
 import {
   createId,
@@ -14,6 +13,7 @@ import {
   type StraightLineFeature,
 } from '../../model/schema';
 import { useMapStore } from '../../store/useMapStore';
+import { SymbolPalettePopover } from './SymbolPalettePopover';
 
 const INK_SWATCHES = ['#1C1B1A', '#8E3728', '#2C5E6E', '#6E4B7A', '#8A641B', '#F8F7F4'];
 const FILL_SWATCHES = ['#F8F7F4', '#D4846A', '#6EA39B', '#DFC77A', '#89B4C4', '#6E4B7A'];
@@ -29,7 +29,12 @@ export function InspectorPanel() {
   const duplicateFeature = useMapStore((s) => s.duplicateFeature);
   const addCustomIconAsset = useMapStore((s) => s.addCustomIconAsset);
 
-  const iconUploadRef = useRef<HTMLInputElement>(null);
+  const [symbolPaletteOpen, setSymbolPaletteOpen] = useState(false);
+
+  const selectedId = selectedFeatureIds.length === 1 ? selectedFeatureIds[0] : null;
+  useEffect(() => {
+    setSymbolPaletteOpen(false);
+  }, [selectedId]);
 
   // Hidden by default when nothing is selected on the map
   if (selectedFeatureIds.length === 0) {
@@ -82,14 +87,7 @@ export function InspectorPanel() {
     updateFeature(selectedFeature.id, (f) => ({ ...f, ...patch } as MapFeature));
   };
 
-  const handleUploadCustomIcon = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-    targetIconId: string,
-  ) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
+  const handleUploadCustomIcon = async (file: File, targetIconId: string) => {
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
@@ -115,71 +113,65 @@ export function InspectorPanel() {
   const renderIconControls = (icon: IconFeature) => {
     const currentDef = resolveBuiltInIcon(icon.iconKey);
     const CurrentIcon = currentDef.component;
+    const customSelected = icon.iconKey.startsWith('asset:')
+      ? project.assets[icon.iconKey.slice('asset:'.length)]
+      : undefined;
 
     return (
       <>
-        <details className="inspector-details" style={{ marginTop: 0, borderTop: 'none', paddingTop: 0 }}>
-          <summary style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <CurrentIcon size={16} />
-            <span>Change Symbol ({currentDef.label})</span>
-          </summary>
-
-          <div style={{ marginTop: '0.55rem' }}>
-            <div className="icon-picker-grid">
-              {BUILT_IN_ICONS.map((ic) => {
-                const IconComp = ic.component;
-                return (
-                  <button
-                    key={ic.key}
-                    type="button"
-                    className="icon-choice-btn"
-                    aria-pressed={icon.iconKey === ic.key}
-                    onClick={() => patchFeature({ iconKey: ic.key })}
-                  >
-                    <IconComp size={18} />
-                    <span style={{ fontSize: '0.78rem', lineHeight: 1.1 }}>{ic.label}</span>
-                  </button>
-                );
-              })}
-              {customIconAssets.map((asset) => {
-                const key = `asset:${asset.id}`;
-                return (
-                  <button
-                    key={asset.id}
-                    type="button"
-                    className="icon-choice-btn"
-                    aria-pressed={icon.iconKey === key}
-                    onClick={() => patchFeature({ iconKey: key })}
-                  >
-                    <img
-                      src={asset.dataUrl}
-                      alt={asset.name}
-                      style={{ width: 18, height: 18, objectFit: 'contain' }}
-                    />
-                    <span style={{ fontSize: '0.78rem' }}>{asset.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <input
-              ref={iconUploadRef}
-              type="file"
-              accept="image/svg+xml,image/png,image/jpeg"
-              style={{ display: 'none' }}
-              onChange={(e) => handleUploadCustomIcon(e, icon.id)}
-            />
-            <button
-              type="button"
-              className="btn btn-compact"
-              style={{ width: '100%', marginTop: '0.5rem' }}
-              onClick={() => iconUploadRef.current?.click()}
+        <div className="field-group">
+          <span className="field-label">Symbol</span>
+          <button
+            type="button"
+            className="btn"
+            style={{ width: '100%', justifyContent: 'space-between' }}
+            aria-expanded={symbolPaletteOpen}
+            onClick={() => setSymbolPaletteOpen((o) => !o)}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+              {customSelected ? (
+                <img
+                  src={customSelected.dataUrl}
+                  alt=""
+                  style={{ width: 17, height: 17, objectFit: 'contain' }}
+                />
+              ) : (
+                <CurrentIcon size={17} />
+              )}
+              <span>{customSelected?.name ?? currentDef.label}</span>
+            </span>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.25rem',
+                color: 'var(--ink-secondary)',
+                fontSize: '0.875rem',
+              }}
             >
-              <Upload size={15} />
-              Upload Custom SVG / PNG
-            </button>
-          </div>
-        </details>
+              Browse All
+              <ChevronRight size={15} />
+            </span>
+          </button>
+        </div>
+
+        {symbolPaletteOpen && (
+          <SymbolPalettePopover
+            title="Select Symbol"
+            selectedKey={icon.iconKey}
+            customAssets={customIconAssets}
+            onSelect={(key) => {
+              patchFeature({ iconKey: key });
+            }}
+            onUploadCustom={(file) => handleUploadCustomIcon(file, icon.id)}
+            onClose={() => setSymbolPaletteOpen(false)}
+            style={{
+              position: 'fixed',
+              right: '322px',
+              top: '112px',
+            }}
+          />
+        )}
 
         <div className="field-row" style={{ marginTop: '0.65rem' }}>
           <label className="field-label">

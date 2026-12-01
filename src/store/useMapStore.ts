@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { cloneLayerForEra, getSortedEras, getSortedLayers } from '../model/chronology';
-import { createDemoProject } from '../model/demoProject';
+import { createCleanStarterProject } from '../model/demoProject';
 import {
   createBlankProject,
   createId,
@@ -158,7 +158,11 @@ function resolveInitialIds(project: MapProject) {
   const firstEraId = eras[0]?.id ?? createId();
   const lastEraId = eras[eras.length - 1]?.id ?? firstEraId;
   const networkOrFirstLayer =
-    layers.find((l) => l.name.toLowerCase().includes('watchpoint')) ?? layers[0];
+    layers.find(
+      (l) =>
+        l.name.toLowerCase().includes('icons') ||
+        l.name.toLowerCase().includes('watchpoint'),
+    ) ?? layers[0];
 
   return {
     activeEraId: firstEraId,
@@ -168,7 +172,7 @@ function resolveInitialIds(project: MapProject) {
   };
 }
 
-const initialProject = createDemoProject();
+const initialProject = createCleanStarterProject();
 const initialIds = resolveInitialIds(initialProject);
 
 export const useMapStore = create<MapStoreState>((set, get) => ({

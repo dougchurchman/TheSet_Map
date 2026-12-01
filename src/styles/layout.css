@@ -623,6 +623,75 @@
   padding: 0.25rem 0;
 }
 
+/* Floating Symbol Palette Popover */
+.symbol-palette-popover {
+  pointer-events: auto;
+  width: min(368px, 92vw);
+  max-height: 440px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-menu);
+  overflow: hidden;
+  z-index: 45;
+}
+
+.symbol-palette-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.65rem 0.45rem 0.8rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.symbol-palette-search {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.5rem 0.65rem 0.35rem;
+  padding: 0.25rem 0.55rem;
+  min-height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-input);
+  background: var(--bg-primary);
+}
+
+.symbol-palette-search input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 0.9rem;
+}
+
+.symbol-palette-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.35rem 0.65rem 0.4rem;
+}
+
+.symbol-palette-section-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 0.35rem;
+}
+
+.symbol-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+}
+
+.symbol-palette-footer {
+  padding: 0.5rem 0.65rem;
+  border-top: 1px solid var(--border-hairline);
+  background: var(--bg-primary);
+}
+
 /* Minimal Bottom Era Tab Strip */
 .timeline-bar {
   display: flex;

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Compass, FilePlus2, Image as ImageIcon, Trash2 } from 'lucide-react';
-import { createDemoProject } from '../../model/demoProject';
+import { Compass, FilePlus2, Image as ImageIcon, Map as MapIcon, Trash2 } from 'lucide-react';
+import {
+  createCleanStarterProject,
+  createDemoProject,
+} from '../../model/demoProject';
 import { createBlankProject } from '../../model/schema';
 import {
   deleteSavedProject,
@@ -32,6 +35,10 @@ export function WelcomeModal({
       .catch(() => setRecent([]));
   }, [open]);
 
+  const handleOpenCleanStarter = () => {
+    loadProject(createCleanStarterProject(), true);
+  };
+
   const handleOpenDemo = () => {
     loadProject(createDemoProject(), true);
   };
@@ -62,8 +69,8 @@ export function WelcomeModal({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))',
-          gap: '0.75rem',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+          gap: '0.65rem',
           marginBottom: '1.1rem',
         }}
       >
@@ -73,16 +80,35 @@ export function WelcomeModal({
           style={{
             flexDirection: 'column',
             minHeight: '108px',
-            padding: '0.9rem',
+            padding: '0.8rem',
+            whiteSpace: 'normal',
+            textAlign: 'center',
+          }}
+          onClick={handleOpenCleanStarter}
+        >
+          <MapIcon size={24} />
+          <span>Clean Starter Map</span>
+          <span style={{ fontSize: '0.84rem', fontWeight: 400, opacity: 0.92 }}>
+            Clean borders & water only
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="btn"
+          style={{
+            flexDirection: 'column',
+            minHeight: '108px',
+            padding: '0.8rem',
             whiteSpace: 'normal',
             textAlign: 'center',
           }}
           onClick={handleOpenDemo}
         >
-          <Compass size={26} />
-          <span>Open Demo Atlas</span>
-          <span style={{ fontSize: '0.85rem', fontWeight: 400, opacity: 0.92 }}>
-            “Western Reach Atlas” (3 Eras)
+          <Compass size={24} />
+          <span>Interactive Demo</span>
+          <span style={{ fontSize: '0.84rem', fontWeight: 400, color: 'var(--ink-secondary)' }}>
+            Sample Eras, lines & secrets
           </span>
         </button>
 

@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ChevronDown,
   Hand,
   MapPin,
   Maximize2,
@@ -12,7 +13,7 @@ import {
   Type,
   Waypoints,
 } from 'lucide-react';
-import { BUILT_IN_ICONS } from '../../assets/fantasyIcons';
+import { resolveBuiltInIcon } from '../../assets/fantasyIcons';
 import { getVisibleFeaturesForEra } from '../../model/chronology';
 import {
   distanceBetween,
@@ -29,6 +30,7 @@ import {
   type StraightLineFeature,
 } from '../../model/schema';
 import { useMapStore, type ToolId } from '../../store/useMapStore';
+import { SymbolPalettePopover } from '../panels/SymbolPalettePopover';
 import { ScaleBarHud } from './ScaleBarHud';
 import { SvgMapContent, type SvgMapHandlers } from './SvgMapContent';
 import { useViewport } from './useViewport';
@@ -73,6 +75,7 @@ export function MapCanvas() {
   const deleteFeatures = useMapStore((s) => s.deleteFeatures);
   const updateScale = useMapStore((s) => s.updateScale);
   const updateToolDefaults = useMapStore((s) => s.updateToolDefaults);
+  const addCustomIconAsset = useMapStore((s) => s.addCustomIconAsset);
   const beginHistoryTransaction = useMapStore((s) => s.beginHistoryTransaction);
   const commitHistoryTransaction = useMapStore((s) => s.commitHistoryTransaction);
   const undo = useMapStore((s) => s.undo);
@@ -101,6 +104,7 @@ export function MapCanvas() {
   const [calibrationPts, setCalibrationPts] = useState<Point[]>([]);
   const [calibrationDist, setCalibrationDist] = useState('500');
   const [calibrationUnit, setCalibrationUnit] = useState<'mi' | 'km'>(project.scale.unit);
+  const [toolPaletteOpen, setToolPaletteOpen] = useState(false);
 
   // Fit canvas on mount and when project ID changes
   useEffect(() => {
@@ -218,11 +222,12 @@ export function MapCanvas() {
     setDraftPoints([]);
   }, [activeLayerId, activeTool, draftPoints, addFeature, toolDefaults]);
 
-  // Clear drafts if tool changes
+  // Auto-open floating Symbol Palette when switching to Icon tool; clear drafts on tool/era change
   useEffect(() => {
     setDraftLineNodes([]);
     setDraftPoints([]);
     setCalibrationPts([]);
+    setToolPaletteOpen(activeTool === 'icon');
   }, [activeTool, activeEraId]);
 
   // Keyboard shortcuts
@@ -360,6 +365,7 @@ export function MapCanvas() {
     }
 
     if (activeTool === 'icon') {
+      setToolPaletteOpen(false);
       addFeature({
         id: createId(),
         layerId: activeLayerId,
@@ -897,27 +903,75 @@ export function MapCanvas() {
         </div>
 
         {/* Compact contextual sub-bars ONLY when actively placing or drawing */}
-        {activeTool === 'icon' && (
-          <div className="floating-subbar">
-            <label htmlFor="quick-icon-select" className="field-label">
-              Symbol:
-            </label>
-            <select
-              id="quick-icon-select"
-              className="select"
-              style={{ width: 'auto', minHeight: '32px' }}
-              value={toolDefaults.iconKey}
-              onChange={(e) => updateToolDefaults({ iconKey: e.target.value })}
-            >
-              {BUILT_IN_ICONS.map((ic) => (
-                <option key={ic.key} value={ic.key}>
-                  {ic.label}
-                </option>
-              ))}
-            </select>
-            <span style={{ color: 'var(--ink-secondary)' }}>Click map to place</span>
-          </div>
-        )}
+        {activeTool === 'icon' && (() => {
+          const customAssets = Object.values(project.assets).filter(
+            (a) => a.kind === 'custom-icon',
+          );
+          const customSelected = toolDefaults.iconKey.startsWith('asset:')
+            ? project.assets[toolDefaults.iconKey.slice('asset:'.length)]
+            : undefined;
+          const builtInDef = resolveBuiltInIcon(toolDefaults.iconKey);
+          const ActiveSymbolIcon = builtInDef.component;
+
+          return (
+            <>
+              <div className="floating-subbar">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-compact"
+                  aria-expanded={toolPaletteOpen}
+                  onClick={() => setToolPaletteOpen((o) => !o)}
+                >
+                  {customSelected ? (
+                    <img
+                      src={customSelected.dataUrl}
+                      alt=""
+                      style={{ width: 16, height: 16, objectFit: 'contain' }}
+                    />
+                  ) : (
+                    <ActiveSymbolIcon size={16} />
+                  )}
+                  <span>{customSelected?.name ?? builtInDef.label}</span>
+                  <ChevronDown size={14} />
+                </button>
+                <span style={{ color: 'var(--ink-secondary)' }}>Click map to place</span>
+              </div>
+
+              {toolPaletteOpen && (
+                <SymbolPalettePopover
+                  title="Choose Placement Symbol"
+                  selectedKey={toolDefaults.iconKey}
+                  customAssets={customAssets}
+                  onSelect={(key) => {
+                    updateToolDefaults({ iconKey: key });
+                    setToolPaletteOpen(false);
+                  }}
+                  onUploadCustom={async (file) => {
+                    const dataUrl = await new Promise<string>((resolve, reject) => {
+                      const reader = new FileReader();
+                      reader.onload = () => resolve(String(reader.result));
+                      reader.onerror = () => reject(new Error('Failed to read icon file'));
+                      reader.readAsDataURL(file);
+                    });
+                    const assetId = createId();
+                    addCustomIconAsset({
+                      id: assetId,
+                      kind: 'custom-icon',
+                      name: file.name.replace(/\.[^.]+$/, ''),
+                      mimeType: file.type || 'image/png',
+                      dataUrl,
+                      width: 64,
+                      height: 64,
+                    });
+                    updateToolDefaults({ iconKey: `asset:${assetId}` });
+                    setToolPaletteOpen(false);
+                  }}
+                  onClose={() => setToolPaletteOpen(false)}
+                />
+              )}
+            </>
+          );
+        })()}
 
         {activeTool === 'straight-line' && (
           <div className="floating-subbar">

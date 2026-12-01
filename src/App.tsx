@@ -10,7 +10,7 @@ import { InspectorPanel } from './components/panels/InspectorPanel';
 import { LayerPanel } from './components/panels/LayerPanel';
 import { TopBar } from './components/panels/TopBar';
 import { EraTimeline } from './components/timeline/EraTimeline';
-import { createDemoProject } from './model/demoProject';
+import { createCleanStarterProject } from './model/demoProject';
 import { loadLastProjectFromDb, saveProjectToDb } from './persistence/storage';
 import { useMapStore } from './store/useMapStore';
 
@@ -39,22 +39,24 @@ export function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  // Restore last opened project from IndexedDB on boot (migrating old placeholder SVG demo if found)
+  // Restore last opened project from IndexedDB on boot (migrating pre-cleanup demo maps if found)
   useEffect(() => {
     loadLastProjectFromDb()
       .then((saved) => {
         if (!saved) return;
-        const hasOldCartoonDemo = Object.values(saved.assets).some(
-          (a) => a.name === 'Heartland Coastline (Era 1)',
+        const hasOldDemoAsset = Object.values(saved.assets).some(
+          (a) =>
+            a.name === 'Heartland Coastline (Era 1)' ||
+            a.name === 'Azgaar Reference Map',
         );
-        if (hasOldCartoonDemo) {
-          loadProject(createDemoProject(), true);
+        if (hasOldDemoAsset) {
+          loadProject(createCleanStarterProject(), true);
         } else {
           loadProject(saved, true);
         }
       })
       .catch(() => {
-        // Keep starter demo project if IndexedDB is unavailable
+        // Keep clean starter project if IndexedDB is unavailable
       });
   }, [loadProject]);
 
