@@ -47,10 +47,22 @@ export function PlayerPresentationView() {
 
   return (
     <div className="fullscreen-mode" ref={stageRef}>
-      <div className="canvas-hud-top" style={{ zIndex: 25 }}>
-        <div className="hud-pill">
-          <span style={{ color: 'var(--accent-atlas)', fontWeight: 700 }}>
-            Player View (DM Secrets Hidden)
+      <div
+        style={{
+          position: 'absolute',
+          top: '0.75rem',
+          left: '0.75rem',
+          right: '0.75rem',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          pointerEvents: 'none',
+          zIndex: 25,
+        }}
+      >
+        <div className="floating-subbar">
+          <span style={{ color: 'var(--accent)', fontWeight: 600 }}>
+            Player View — DM Secrets Hidden
           </span>
         </div>
 
@@ -60,8 +72,8 @@ export function PlayerPresentationView() {
           style={{ pointerEvents: 'auto' }}
           onClick={() => setMode('edit')}
         >
-          <ArrowLeft size={18} />
-          Exit Presentation (Esc)
+          <ArrowLeft size={16} />
+          Exit (Esc)
         </button>
       </div>
 
@@ -99,12 +111,14 @@ export function PlayerPresentationView() {
       </svg>
 
       {project.scale.showScaleBar && (
-        <div className="canvas-hud-bottom-right">
-          <ScaleBarHud
-            pixelsPerUnit={project.scale.pixelsPerUnit}
-            unit={project.scale.unit}
-            zoom={viewport.zoom}
-          />
+        <div className="canvas-hud-bottom">
+          <div className="canvas-hud-bottom-right">
+            <ScaleBarHud
+              pixelsPerUnit={project.scale.pixelsPerUnit}
+              unit={project.scale.unit}
+              zoom={viewport.zoom}
+            />
+          </div>
         </div>
       )}
 

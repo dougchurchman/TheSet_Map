@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useRef } from 'react';
-import { Copy, Trash2, Unlink, Upload } from 'lucide-react';
-import { BUILT_IN_ICONS } from '../../assets/fantasyIcons';
+import { Copy, Trash2, Unlink, Upload, X } from 'lucide-react';
+import { BUILT_IN_ICONS, resolveBuiltInIcon } from '../../assets/fantasyIcons';
 import { getSortedEras, getSortedLayers } from '../../model/chronology';
 import {
   createId,
@@ -15,36 +15,76 @@ import {
 } from '../../model/schema';
 import { useMapStore } from '../../store/useMapStore';
 
-const INK_SWATCHES = ['#231A11', '#8E3728', '#2A5B4E', '#2D4F6C', '#6D3B7A', '#8A641B', '#FAF4E4'];
-const FILL_SWATCHES = ['#FAF4E4', '#E8A889', '#A8C39A', '#DFC77A', '#89B4C4', '#C4A0CE', '#6D3B7A'];
+const INK_SWATCHES = ['#1C1B1A', '#8E3728', '#2C5E6E', '#6E4B7A', '#8A641B', '#F8F7F4'];
+const FILL_SWATCHES = ['#F8F7F4', '#D4846A', '#6EA39B', '#DFC77A', '#89B4C4', '#6E4B7A'];
 
 export function InspectorPanel() {
   const project = useMapStore((s) => s.project);
   const activeEraId = useMapStore((s) => s.activeEraId);
-  const activeTool = useMapStore((s) => s.activeTool);
   const selectedFeatureIds = useMapStore((s) => s.selectedFeatureIds);
-  const toolDefaults = useMapStore((s) => s.toolDefaults);
 
+  const setSelectedFeatureIds = useMapStore((s) => s.setSelectedFeatureIds);
   const updateFeature = useMapStore((s) => s.updateFeature);
   const deleteFeatures = useMapStore((s) => s.deleteFeatures);
   const duplicateFeature = useMapStore((s) => s.duplicateFeature);
-  const updateToolDefaults = useMapStore((s) => s.updateToolDefaults);
   const addCustomIconAsset = useMapStore((s) => s.addCustomIconAsset);
 
   const iconUploadRef = useRef<HTMLInputElement>(null);
 
-  const selectedFeature =
-    selectedFeatureIds.length === 1
-      ? project.features.find((f) => f.id === selectedFeatureIds[0])
-      : undefined;
+  // Hidden by default when nothing is selected on the map
+  if (selectedFeatureIds.length === 0) {
+    return null;
+  }
 
+  if (selectedFeatureIds.length > 1) {
+    return (
+      <aside className="sidebar-right" aria-label="Selection actions">
+        <div className="panel-section">
+          <div className="panel-heading">
+            <h2 className="panel-title">{selectedFeatureIds.length} Selected</h2>
+            <button
+              type="button"
+              className="btn btn-ghost btn-compact"
+              aria-label="Close inspector"
+              onClick={() => setSelectedFeatureIds([])}
+            >
+              <X size={16} />
+            </button>
+          </div>
+          <button
+            type="button"
+            className="btn btn-danger"
+            style={{ width: '100%' }}
+            onClick={() => deleteFeatures(selectedFeatureIds)}
+          >
+            <Trash2 size={16} />
+            Delete All Selected
+          </button>
+        </div>
+      </aside>
+    );
+  }
+
+  const selectedFeature = project.features.find(
+    (f) => f.id === selectedFeatureIds[0],
+  );
+  if (!selectedFeature) {
+    return null;
+  }
+
+  const sortedEras = getSortedEras(project.eras);
+  const sortedLayers = getSortedLayers(project.layers);
   const customIconAssets = Object.values(project.assets).filter(
     (a) => a.kind === 'custom-icon',
   );
 
+  const patchFeature = (patch: Partial<MapFeature>) => {
+    updateFeature(selectedFeature.id, (f) => ({ ...f, ...patch } as MapFeature));
+  };
+
   const handleUploadCustomIcon = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    targetIconId?: string,
+    targetIconId: string,
   ) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -67,316 +107,172 @@ export function InspectorPanel() {
       width: 64,
       height: 64,
     });
-
-    const assetKey = `asset:${assetId}`;
-    if (targetIconId) {
-      updateFeature(targetIconId, (f) =>
-        f.type === 'icon' ? { ...f, iconKey: assetKey } : f,
-      );
-    } else {
-      updateToolDefaults({ iconKey: assetKey });
-    }
+    updateFeature(targetIconId, (f) =>
+      f.type === 'icon' ? { ...f, iconKey: `asset:${assetId}` } : f,
+    );
   };
 
-  if (selectedFeatureIds.length > 1) {
+  const renderIconControls = (icon: IconFeature) => {
+    const currentDef = resolveBuiltInIcon(icon.iconKey);
+    const CurrentIcon = currentDef.component;
+
     return (
-      <aside className="sidebar sidebar-right" aria-label="Properties inspector">
-        <div className="panel-section">
-          <h2 className="panel-heading">Selection ({selectedFeatureIds.length} items)</h2>
-          <p style={{ marginTop: 0, color: 'var(--ink-secondary)' }}>
-            Multiple features are selected.
-          </p>
-          <button
-            type="button"
-            className="btn btn-danger"
-            style={{ width: '100%' }}
-            onClick={() => deleteFeatures(selectedFeatureIds)}
-          >
-            <Trash2 size={18} />
-            Delete All Selected
-          </button>
-        </div>
-      </aside>
-    );
-  }
+      <>
+        <details className="inspector-details" style={{ marginTop: 0, borderTop: 'none', paddingTop: 0 }}>
+          <summary style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+            <CurrentIcon size={16} />
+            <span>Change Symbol ({currentDef.label})</span>
+          </summary>
 
-  if (!selectedFeature) {
-    return (
-      <aside className="sidebar sidebar-right" aria-label="Tool presets and details">
-        <div className="panel-section">
-          <h2 className="panel-heading">Inspector & Defaults</h2>
-          <p style={{ margin: '0 0 0.75rem 0', color: 'var(--ink-secondary)' }}>
-            Click any item on the map to edit its properties, or configure defaults
-            for the active tool below.
-          </p>
-
-          {(activeTool === 'icon' || activeTool === 'select') && (
-            <>
-              <div className="field-group">
-                <span className="field-label">Icon Symbol Preset</span>
-                <div className="icon-picker-grid">
-                  {BUILT_IN_ICONS.slice(0, 12).map((ic) => (
-                    <button
-                      key={ic.key}
-                      type="button"
-                      className="icon-choice-btn"
-                      aria-pressed={toolDefaults.iconKey === ic.key}
-                      onClick={() => updateToolDefaults({ iconKey: ic.key })}
-                    >
-                      <svg
-                        width={22}
-                        height={22}
-                        viewBox="0 0 24 24"
-                        dangerouslySetInnerHTML={{ __html: ic.svgMarkup }}
-                      />
-                      <span style={{ fontSize: '0.75rem' }}>{ic.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <input
-                ref={iconUploadRef}
-                type="file"
-                accept="image/svg+xml,image/png,image/jpeg"
-                style={{ display: 'none' }}
-                onChange={(e) => handleUploadCustomIcon(e)}
-              />
-              <button
-                type="button"
-                className="btn"
-                style={{ width: '100%', marginBottom: '0.75rem' }}
-                onClick={() => iconUploadRef.current?.click()}
-              >
-                <Upload size={17} />
-                Upload Custom SVG / PNG Icon
-              </button>
-            </>
-          )}
-
-          {activeTool === 'straight-line' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              <label className="field-label">
-                Default Line Style
-                <select
-                  className="select"
-                  value={toolDefaults.lineStyle}
-                  onChange={(e) =>
-                    updateToolDefaults({
-                      lineStyle: e.target.value as StraightLineFeature['lineStyle'],
-                    })
-                  }
-                >
-                  <option value="solid">Solid</option>
-                  <option value="dashed">Dashed</option>
-                  <option value="dotted">Dotted</option>
-                  <option value="double">Double Border</option>
-                  <option value="glow">Arcane Glow</option>
-                </select>
-              </label>
-
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={toolDefaults.lineShowDistances}
-                  onChange={(e) =>
-                    updateToolDefaults({ lineShowDistances: e.target.checked })
-                  }
-                />
-                <span>Show Distance Labels ({project.scale.unit})</span>
-              </label>
-
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={toolDefaults.lineClosed}
-                  onChange={(e) =>
-                    updateToolDefaults({ lineClosed: e.target.checked })
-                  }
-                />
-                <span>Close Shape on Enter / Finish</span>
-              </label>
+          <div style={{ marginTop: '0.55rem' }}>
+            <div className="icon-picker-grid">
+              {BUILT_IN_ICONS.map((ic) => {
+                const IconComp = ic.component;
+                return (
+                  <button
+                    key={ic.key}
+                    type="button"
+                    className="icon-choice-btn"
+                    aria-pressed={icon.iconKey === ic.key}
+                    onClick={() => patchFeature({ iconKey: ic.key })}
+                  >
+                    <IconComp size={18} />
+                    <span style={{ fontSize: '0.78rem', lineHeight: 1.1 }}>{ic.label}</span>
+                  </button>
+                );
+              })}
+              {customIconAssets.map((asset) => {
+                const key = `asset:${asset.id}`;
+                return (
+                  <button
+                    key={asset.id}
+                    type="button"
+                    className="icon-choice-btn"
+                    aria-pressed={icon.iconKey === key}
+                    onClick={() => patchFeature({ iconKey: key })}
+                  >
+                    <img
+                      src={asset.dataUrl}
+                      alt={asset.name}
+                      style={{ width: 18, height: 18, objectFit: 'contain' }}
+                    />
+                    <span style={{ fontSize: '0.78rem' }}>{asset.name}</span>
+                  </button>
+                );
+              })}
             </div>
-          )}
 
-          <div
-            style={{
-              marginTop: '0.75rem',
-              paddingTop: '0.75rem',
-              borderTop: '1px solid var(--border-warm)',
-              fontSize: '0.9rem',
-              color: 'var(--ink-secondary)',
-            }}
-          >
-            <strong>Scale:</strong>{' '}
-            {(1 / (project.scale.pixelsPerUnit || 1)).toFixed(2)} {project.scale.unit}/px
-            <br />
-            <strong>Canvas:</strong> {project.canvas.width} × {project.canvas.height} px
-          </div>
-        </div>
-      </aside>
-    );
-  }
-
-  const sortedEras = getSortedEras(project.eras);
-  const sortedLayers = getSortedLayers(project.layers);
-
-  const patchFeature = (patch: Partial<MapFeature>) => {
-    updateFeature(selectedFeature.id, (f) => ({ ...f, ...patch } as MapFeature));
-  };
-
-  const renderIconControls = (icon: IconFeature) => (
-    <>
-      <div className="field-group">
-        <span className="field-label">Icon Symbol</span>
-        <div className="icon-picker-grid">
-          {BUILT_IN_ICONS.map((ic) => (
-            <button
-              key={ic.key}
-              type="button"
-              className="icon-choice-btn"
-              aria-pressed={icon.iconKey === ic.key}
-              onClick={() => patchFeature({ iconKey: ic.key })}
-            >
-              <svg
-                width={22}
-                height={22}
-                viewBox="0 0 24 24"
-                dangerouslySetInnerHTML={{ __html: ic.svgMarkup }}
-              />
-              <span style={{ fontSize: '0.74rem', lineHeight: 1.1 }}>{ic.label}</span>
-            </button>
-          ))}
-          {customIconAssets.map((asset) => {
-            const key = `asset:${asset.id}`;
-            return (
-              <button
-                key={asset.id}
-                type="button"
-                className="icon-choice-btn"
-                aria-pressed={icon.iconKey === key}
-                onClick={() => patchFeature({ iconKey: key })}
-              >
-                <img
-                  src={asset.dataUrl}
-                  alt={asset.name}
-                  style={{ width: 22, height: 22, objectFit: 'contain' }}
-                />
-                <span style={{ fontSize: '0.74rem' }}>{asset.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <input
-        ref={iconUploadRef}
-        type="file"
-        accept="image/svg+xml,image/png,image/jpeg"
-        style={{ display: 'none' }}
-        onChange={(e) => handleUploadCustomIcon(e, icon.id)}
-      />
-      <button
-        type="button"
-        className="btn"
-        style={{ width: '100%', marginBottom: '0.75rem' }}
-        onClick={() => iconUploadRef.current?.click()}
-      >
-        <Upload size={17} />
-        Upload Custom SVG / PNG
-      </button>
-
-      <div className="field-row">
-        <label className="field-label">
-          Pin Frame
-          <select
-            className="select"
-            value={icon.pinStyle}
-            onChange={(e) =>
-              patchFeature({ pinStyle: e.target.value as IconFeature['pinStyle'] })
-            }
-          >
-            <option value="circle">Circle Pin</option>
-            <option value="badge">Rounded Badge</option>
-            <option value="shield">Heraldic Shield</option>
-            <option value="bare">No Frame (Bare)</option>
-          </select>
-        </label>
-
-        <label className="field-label">
-          Size ({icon.size}px)
-          <input
-            type="range"
-            min={18}
-            max={72}
-            value={icon.size}
-            onChange={(e) => patchFeature({ size: Number(e.target.value) })}
-          />
-        </label>
-      </div>
-
-      <div className="field-group">
-        <span className="field-label">Ink & Symbol Color</span>
-        <div className="color-swatches">
-          {INK_SWATCHES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className={`swatch-btn ${icon.color === c ? 'selected' : ''}`}
-              style={{ background: c }}
-              aria-label={`Color ${c}`}
-              onClick={() => patchFeature({ color: c })}
+            <input
+              ref={iconUploadRef}
+              type="file"
+              accept="image/svg+xml,image/png,image/jpeg"
+              style={{ display: 'none' }}
+              onChange={(e) => handleUploadCustomIcon(e, icon.id)}
             />
-          ))}
-          <input
-            type="color"
-            aria-label="Custom icon color"
-            value={icon.color}
-            onChange={(e) => patchFeature({ color: e.target.value })}
-          />
-        </div>
-      </div>
+            <button
+              type="button"
+              className="btn btn-compact"
+              style={{ width: '100%', marginTop: '0.5rem' }}
+              onClick={() => iconUploadRef.current?.click()}
+            >
+              <Upload size={15} />
+              Upload Custom SVG / PNG
+            </button>
+          </div>
+        </details>
 
-      {icon.pinStyle !== 'bare' && (
+        <div className="field-row" style={{ marginTop: '0.65rem' }}>
+          <label className="field-label">
+            Frame
+            <select
+              className="select"
+              value={icon.pinStyle}
+              onChange={(e) =>
+                patchFeature({ pinStyle: e.target.value as IconFeature['pinStyle'] })
+              }
+            >
+              <option value="circle">Circle</option>
+              <option value="badge">Badge</option>
+              <option value="shield">Shield</option>
+              <option value="bare">Bare Icon</option>
+            </select>
+          </label>
+
+          <label className="field-label">
+            Size ({icon.size}px)
+            <input
+              type="range"
+              min={14}
+              max={56}
+              value={icon.size}
+              onChange={(e) => patchFeature({ size: Number(e.target.value) })}
+            />
+          </label>
+        </div>
+
         <div className="field-group">
-          <span className="field-label">Pin Fill Color</span>
+          <span className="field-label">Symbol Color</span>
           <div className="color-swatches">
-            {FILL_SWATCHES.map((c) => (
+            {INK_SWATCHES.map((c) => (
               <button
                 key={c}
                 type="button"
-                className={`swatch-btn ${icon.fillColor === c ? 'selected' : ''}`}
+                className={`swatch-btn ${icon.color === c ? 'selected' : ''}`}
                 style={{ background: c }}
-                aria-label={`Fill ${c}`}
-                onClick={() => patchFeature({ fillColor: c })}
+                aria-label={`Color ${c}`}
+                onClick={() => patchFeature({ color: c })}
               />
             ))}
             <input
               type="color"
-              aria-label="Custom pin fill color"
-              value={icon.fillColor}
-              onChange={(e) => patchFeature({ fillColor: e.target.value })}
+              aria-label="Custom icon color"
+              value={icon.color}
+              onChange={(e) => patchFeature({ color: e.target.value })}
             />
           </div>
         </div>
-      )}
 
-      <label className="checkbox-row">
-        <input
-          type="checkbox"
-          checked={icon.showLabel}
-          onChange={(e) => patchFeature({ showLabel: e.target.checked })}
-        />
-        <span>Show Name Below Icon</span>
-      </label>
-    </>
-  );
+        {icon.pinStyle !== 'bare' && (
+          <div className="field-group">
+            <span className="field-label">Pin Background</span>
+            <div className="color-swatches">
+              {FILL_SWATCHES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`swatch-btn ${icon.fillColor === c ? 'selected' : ''}`}
+                  style={{ background: c }}
+                  aria-label={`Fill ${c}`}
+                  onClick={() => patchFeature({ fillColor: c })}
+                />
+              ))}
+              <input
+                type="color"
+                aria-label="Custom pin fill"
+                value={icon.fillColor}
+                onChange={(e) => patchFeature({ fillColor: e.target.value })}
+              />
+            </div>
+          </div>
+        )}
+
+        <label className="checkbox-row">
+          <input
+            type="checkbox"
+            checked={icon.showLabel}
+            onChange={(e) => patchFeature({ showLabel: e.target.checked })}
+          />
+          <span>Show Label Below Icon</span>
+        </label>
+      </>
+    );
+  };
 
   const renderStraightLineControls = (line: StraightLineFeature) => (
     <>
       <div className="field-row">
         <label className="field-label">
-          Line Style
+          Style
           <select
             className="select"
             value={line.lineStyle}
@@ -390,7 +286,7 @@ export function InspectorPanel() {
             <option value="dashed">Dashed</option>
             <option value="dotted">Dotted</option>
             <option value="double">Double</option>
-            <option value="glow">Arcane Glow</option>
+            <option value="glow">Glow</option>
           </select>
         </label>
 
@@ -399,7 +295,7 @@ export function InspectorPanel() {
           <input
             type="range"
             min={1}
-            max={12}
+            max={10}
             step={0.5}
             value={line.strokeWidth}
             onChange={(e) => patchFeature({ strokeWidth: Number(e.target.value) })}
@@ -408,7 +304,7 @@ export function InspectorPanel() {
       </div>
 
       <div className="field-group">
-        <span className="field-label">Stroke Color</span>
+        <span className="field-label">Color</span>
         <div className="color-swatches">
           {INK_SWATCHES.map((c) => (
             <button
@@ -435,7 +331,7 @@ export function InspectorPanel() {
           checked={line.closed}
           onChange={(e) => patchFeature({ closed: e.target.checked })}
         />
-        <span>Closed Shape / Loop</span>
+        <span>Closed Loop</span>
       </label>
 
       <label className="checkbox-row">
@@ -444,7 +340,7 @@ export function InspectorPanel() {
           checked={line.showDistances}
           onChange={(e) => patchFeature({ showDistances: e.target.checked })}
         />
-        <span>Show Segment Distances ({project.scale.unit})</span>
+        <span>Show Distances ({project.scale.unit})</span>
       </label>
 
       {!line.closed && (
@@ -458,9 +354,9 @@ export function InspectorPanel() {
         </label>
       )}
 
-      <div className="field-group" style={{ marginTop: '0.5rem' }}>
-        <span className="field-label">Connected Nodes ({line.nodes.length})</span>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+      <details className="inspector-details">
+        <summary>Connected Nodes ({line.nodes.length})</summary>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', marginTop: '0.45rem' }}>
           {line.nodes.map((node, idx) => {
             const boundIcon =
               node.kind === 'icon'
@@ -473,9 +369,8 @@ export function InspectorPanel() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '0.3rem 0.5rem',
-                  background: 'var(--bg-card)',
-                  border: '1px solid var(--border-warm)',
+                  padding: '0.25rem 0.45rem',
+                  background: 'var(--bg-secondary)',
                   borderRadius: 'var(--radius-sm)',
                   fontSize: '0.875rem',
                 }}
@@ -483,17 +378,15 @@ export function InspectorPanel() {
                 <span>
                   {idx + 1}.{' '}
                   {boundIcon
-                    ? `Bound: ${boundIcon.name}`
+                    ? boundIcon.name
                     : node.kind === 'point'
-                      ? `Free (${node.x}, ${node.y})`
+                      ? `Point (${node.x}, ${node.y})`
                       : 'Missing Icon'}
                 </span>
                 {node.kind === 'icon' && boundIcon?.type === 'icon' && (
                   <button
                     type="button"
-                    className="btn btn-compact"
-                    style={{ minHeight: '30px', padding: '0.1rem 0.45rem' }}
-                    title="Unbind from icon into a free point"
+                    className="btn btn-ghost btn-compact"
                     onClick={() => {
                       const next = [...line.nodes];
                       next[idx] = { kind: 'point', x: boundIcon.x, y: boundIcon.y };
@@ -508,14 +401,14 @@ export function InspectorPanel() {
             );
           })}
         </div>
-      </div>
+      </details>
     </>
   );
 
   const renderRegionControls = (region: RegionFeature) => (
     <>
       <div className="field-group">
-        <span className="field-label">Territory Fill Color</span>
+        <span className="field-label">Fill Color</span>
         <div className="color-swatches">
           {FILL_SWATCHES.map((c) => (
             <button
@@ -538,11 +431,11 @@ export function InspectorPanel() {
 
       <div className="field-row">
         <label className="field-label">
-          Fill Opacity ({Math.round(region.fillOpacity * 100)}%)
+          Opacity ({Math.round(region.fillOpacity * 100)}%)
           <input
             type="range"
             min={0.05}
-            max={0.95}
+            max={0.9}
             step={0.05}
             value={region.fillOpacity}
             onChange={(e) => patchFeature({ fillOpacity: Number(e.target.value) })}
@@ -550,7 +443,7 @@ export function InspectorPanel() {
         </label>
 
         <label className="field-label">
-          Border Style
+          Border
           <select
             className="select"
             value={region.strokeStyle}
@@ -560,8 +453,8 @@ export function InspectorPanel() {
               })
             }
           >
-            <option value="solid">Solid Border</option>
-            <option value="dashed">Dashed Border</option>
+            <option value="solid">Solid</option>
+            <option value="dashed">Dashed</option>
           </select>
         </label>
       </div>
@@ -574,21 +467,6 @@ export function InspectorPanel() {
         />
         <span>Show Region Title</span>
       </label>
-
-      {region.showLabel && (
-        <label className="field-label">
-          Title Size ({region.labelFontSize}px)
-          <input
-            type="range"
-            min={16}
-            max={72}
-            value={region.labelFontSize}
-            onChange={(e) =>
-              patchFeature({ labelFontSize: Number(e.target.value) })
-            }
-          />
-        </label>
-      )}
     </>
   );
 
@@ -596,7 +474,7 @@ export function InspectorPanel() {
     <>
       <div className="field-row">
         <label className="field-label">
-          Path Style
+          Style
           <select
             className="select"
             value={path.lineStyle}
@@ -606,10 +484,10 @@ export function InspectorPanel() {
               })
             }
           >
-            <option value="solid">Solid Road</option>
-            <option value="dashed">Dashed Trail</option>
-            <option value="dotted">Sea Lane (Dotted)</option>
-            <option value="river">River (Haloed)</option>
+            <option value="solid">Solid</option>
+            <option value="dashed">Dashed</option>
+            <option value="dotted">Dotted</option>
+            <option value="river">River</option>
           </select>
         </label>
 
@@ -618,7 +496,7 @@ export function InspectorPanel() {
           <input
             type="range"
             min={1}
-            max={12}
+            max={10}
             step={0.5}
             value={path.strokeWidth}
             onChange={(e) => patchFeature({ strokeWidth: Number(e.target.value) })}
@@ -627,7 +505,7 @@ export function InspectorPanel() {
       </div>
 
       <div className="field-group">
-        <span className="field-label">Stroke Color</span>
+        <span className="field-label">Color</span>
         <div className="color-swatches">
           {INK_SWATCHES.map((c) => (
             <button
@@ -654,7 +532,7 @@ export function InspectorPanel() {
           checked={path.smooth}
           onChange={(e) => patchFeature({ smooth: e.target.checked })}
         />
-        <span>Smooth Curved Path</span>
+        <span>Smooth Curve</span>
       </label>
     </>
   );
@@ -663,7 +541,7 @@ export function InspectorPanel() {
     <>
       <div className="field-group">
         <label htmlFor="label-text-input" className="field-label">
-          Map Text
+          Text
         </label>
         <input
           id="label-text-input"
@@ -678,7 +556,7 @@ export function InspectorPanel() {
 
       <div className="field-row">
         <label className="field-label">
-          Typography
+          Font
           <select
             className="select"
             value={label.fontFamily}
@@ -688,9 +566,9 @@ export function InspectorPanel() {
               })
             }
           >
-            <option value="display">Atlas Display</option>
-            <option value="serif">Book Serif</option>
-            <option value="italic">Sea Italic</option>
+            <option value="display">Display</option>
+            <option value="serif">Serif</option>
+            <option value="italic">Italic</option>
           </select>
         </label>
 
@@ -698,8 +576,8 @@ export function InspectorPanel() {
           Size ({label.fontSize}px)
           <input
             type="range"
-            min={16}
-            max={96}
+            min={14}
+            max={84}
             value={label.fontSize}
             onChange={(e) => patchFeature({ fontSize: Number(e.target.value) })}
           />
@@ -719,7 +597,7 @@ export function InspectorPanel() {
         </label>
 
         <label className="field-label">
-          Curve Arc ({label.curveAmount})
+          Curve ({label.curveAmount})
           <input
             type="range"
             min={-100}
@@ -728,28 +606,6 @@ export function InspectorPanel() {
             onChange={(e) => patchFeature({ curveAmount: Number(e.target.value) })}
           />
         </label>
-      </div>
-
-      <div className="field-group">
-        <span className="field-label">Text Color</span>
-        <div className="color-swatches">
-          {INK_SWATCHES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className={`swatch-btn ${label.color === c ? 'selected' : ''}`}
-              style={{ background: c }}
-              aria-label={`Text color ${c}`}
-              onClick={() => patchFeature({ color: c })}
-            />
-          ))}
-          <input
-            type="color"
-            aria-label="Custom label color"
-            value={label.color}
-            onChange={(e) => patchFeature({ color: e.target.value })}
-          />
-        </div>
       </div>
     </>
   );
@@ -765,13 +621,21 @@ export function InspectorPanel() {
   };
 
   return (
-    <aside className="sidebar sidebar-right" aria-label="Selected feature inspector">
+    <aside className="sidebar-right" aria-label="Selected feature inspector">
       <div className="panel-section">
         <div className="panel-heading">
-          <h2 style={{ margin: 0, fontSize: '0.98rem' }}>Selected Item</h2>
-          <span className="badge-era" style={{ textTransform: 'capitalize' }}>
+          <h2 className="panel-title" style={{ textTransform: 'capitalize' }}>
             {selectedFeature.type.replace('-', ' ')}
-          </span>
+          </h2>
+          <button
+            type="button"
+            className="btn btn-ghost btn-compact"
+            aria-label="Close inspector"
+            title="Deselect"
+            onClick={() => setSelectedFeatureIds([])}
+          >
+            <X size={16} />
+          </button>
         </div>
 
         <div className="field-group">
@@ -812,124 +676,119 @@ export function InspectorPanel() {
         {selectedFeature.type === 'path' && renderPathControls(selectedFeature)}
         {selectedFeature.type === 'label' && renderLabelControls(selectedFeature)}
 
-        <hr style={{ border: 0, borderTop: '1px solid var(--border-warm)', margin: '0.9rem 0' }} />
-
-        <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={Boolean(selectedFeature.dmOnly)}
-            onChange={(e) => patchFeature({ dmOnly: e.target.checked })}
-          />
-          <span>DM-Only Secret (hide from Players)</span>
-        </label>
-
-        <div className="field-group" style={{ marginTop: '0.5rem' }}>
-          <label htmlFor="feat-era-override" className="field-label">
-            Era Visibility Override
-          </label>
-          <select
-            id="feat-era-override"
-            className="select"
-            value={overrideMode}
-            onChange={(e) => {
-              const val = e.target.value;
-              if (val === 'inherit') setOverride(null);
-              else if (val === 'timeless') setOverride({ mode: 'timeless' });
-              else {
-                setOverride({
-                  mode: 'range',
-                  startEraId: activeEraId,
-                  endEraId: null,
-                });
-              }
-            }}
-          >
-            <option value="inherit">Inherit from Layer</option>
-            <option value="timeless">Override: All Eras</option>
-            <option value="range">Override: Specific Era Range</option>
-          </select>
-        </div>
-
-        {selectedFeature.eraSpanOverride?.mode === 'range' && (
-          <div className="field-row">
-            <label className="field-label">
-              Start
-              <select
-                className="select"
-                value={
-                  selectedFeature.eraSpanOverride.startEraId ??
-                  sortedEras[0]?.id ??
-                  ''
-                }
-                onChange={(e) =>
-                  setOverride({
-                    mode: 'range',
-                    startEraId: e.target.value,
-                    endEraId: selectedFeature.eraSpanOverride?.endEraId ?? null,
-                  })
-                }
-              >
-                {sortedEras.map((era) => (
-                  <option key={era.id} value={era.id}>
-                    {era.name}
-                  </option>
-                ))}
-              </select>
+        <details className="inspector-details">
+          <summary>Chronology & DM Visibility</summary>
+          <div style={{ marginTop: '0.45rem' }}>
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={Boolean(selectedFeature.dmOnly)}
+                onChange={(e) => patchFeature({ dmOnly: e.target.checked })}
+              />
+              <span>DM-Only Secret</span>
             </label>
 
-            <label className="field-label">
-              End
+            <div className="field-group" style={{ marginTop: '0.4rem' }}>
+              <label htmlFor="feat-era-override" className="field-label">
+                Era Visibility
+              </label>
               <select
+                id="feat-era-override"
                 className="select"
-                value={
-                  selectedFeature.eraSpanOverride.endEraId ?? '__onward__'
-                }
-                onChange={(e) =>
-                  setOverride({
-                    mode: 'range',
-                    startEraId:
-                      selectedFeature.eraSpanOverride?.startEraId ??
+                value={overrideMode}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === 'inherit') setOverride(null);
+                  else if (val === 'timeless') setOverride({ mode: 'timeless' });
+                  else {
+                    setOverride({
+                      mode: 'range',
+                      startEraId: activeEraId,
+                      endEraId: null,
+                    });
+                  }
+                }}
+              >
+                <option value="inherit">Inherit from Layer</option>
+                <option value="timeless">Override: All Eras</option>
+                <option value="range">Override: Era Range</option>
+              </select>
+            </div>
+
+            {selectedFeature.eraSpanOverride?.mode === 'range' && (
+              <div className="field-row">
+                <label className="field-label">
+                  From
+                  <select
+                    className="select"
+                    value={
+                      selectedFeature.eraSpanOverride.startEraId ??
                       sortedEras[0]?.id ??
-                      activeEraId,
-                    endEraId:
-                      e.target.value === '__onward__' ? null : e.target.value,
-                  })
-                }
-              >
-                <option value="__onward__">Onward</option>
-                {sortedEras.map((era) => (
-                  <option key={era.id} value={era.id}>
-                    {era.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                      ''
+                    }
+                    onChange={(e) =>
+                      setOverride({
+                        mode: 'range',
+                        startEraId: e.target.value,
+                        endEraId: selectedFeature.eraSpanOverride?.endEraId ?? null,
+                      })
+                    }
+                  >
+                    {sortedEras.map((era) => (
+                      <option key={era.id} value={era.id}>
+                        {era.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="field-label">
+                  To
+                  <select
+                    className="select"
+                    value={
+                      selectedFeature.eraSpanOverride.endEraId ?? '__onward__'
+                    }
+                    onChange={(e) =>
+                      setOverride({
+                        mode: 'range',
+                        startEraId:
+                          selectedFeature.eraSpanOverride?.startEraId ??
+                          sortedEras[0]?.id ??
+                          activeEraId,
+                        endEraId:
+                          e.target.value === '__onward__' ? null : e.target.value,
+                      })
+                    }
+                  >
+                    <option value="__onward__">Onward</option>
+                    {sortedEras.map((era) => (
+                      <option key={era.id} value={era.id}>
+                        {era.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
           </div>
-        )}
+        </details>
 
-        <div className="field-group">
-          <label htmlFor="feat-notes" className="field-label">
-            Notes
-          </label>
-          <textarea
-            id="feat-notes"
-            className="textarea"
-            placeholder="Brief cartographer or campaign notes…"
-            value={selectedFeature.notes ?? ''}
-            onChange={(e) => patchFeature({ notes: e.target.value })}
-          />
-        </div>
-
-        <details style={{ marginBottom: '0.85rem' }}>
-          <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '0.9rem' }}>
-            External Reference (LegendKeeper / Wiki)
-          </summary>
-          <div style={{ marginTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+        <details className="inspector-details">
+          <summary>Notes & External Link</summary>
+          <div style={{ marginTop: '0.45rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+            <textarea
+              aria-label="Notes"
+              className="textarea"
+              placeholder="Cartographer notes…"
+              value={selectedFeature.notes ?? ''}
+              onChange={(e) => patchFeature({ notes: e.target.value })}
+            />
             <input
               type="text"
               aria-label="External ID"
               className="input"
-              placeholder="External ID (e.g. lk_page_123)"
+              placeholder="External ID (LegendKeeper)"
               value={selectedFeature.externalRef?.id ?? ''}
               onChange={(e) =>
                 patchFeature({
@@ -960,23 +819,23 @@ export function InspectorPanel() {
           </div>
         </details>
 
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.9rem' }}>
           <button
             type="button"
-            className="btn"
+            className="btn btn-compact"
             style={{ flex: 1 }}
             onClick={() => duplicateFeature(selectedFeature.id)}
           >
-            <Copy size={16} />
+            <Copy size={15} />
             Duplicate
           </button>
           <button
             type="button"
-            className="btn btn-danger"
+            className="btn btn-danger btn-compact"
             style={{ flex: 1 }}
             onClick={() => deleteFeatures([selectedFeature.id])}
           >
-            <Trash2 size={16} />
+            <Trash2 size={15} />
             Delete
           </button>
         </div>

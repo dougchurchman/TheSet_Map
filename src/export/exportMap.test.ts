@@ -13,7 +13,7 @@ describe('exportMap', () => {
       includeScaleBar: true,
     });
     expect(dmSvg).toContain('xmlns="http://www.w3.org/2000/svg"');
-    expect(dmSvg).toContain('Sunken Rift Gate');
+    expect(dmSvg).toContain('Sunken Rift');
     expect(dmSvg).toContain('mi</text>');
 
     const playerSvg = buildStandaloneSvgString(demo, era1Id, {
@@ -21,8 +21,8 @@ describe('exportMap', () => {
       includeGrid: false,
       includeScaleBar: true,
     });
-    expect(playerSvg).not.toContain('Sunken Rift Gate');
-    expect(playerSvg).not.toContain('Under-Caldera Sanctum');
-    expect(playerSvg).toContain('North Crown Spire');
+    expect(playerSvg).not.toContain('Sunken Rift');
+    expect(playerSvg).not.toContain('Caldera Anchor');
+    expect(playerSvg).toContain('North Beacon');
   });
 });

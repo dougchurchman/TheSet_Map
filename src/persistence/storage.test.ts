@@ -12,9 +12,9 @@ describe('storage serialization', () => {
     if (parsed.ok) {
       expect(parsed.project.id).toBe(demo.id);
       expect(parsed.project.eras).toHaveLength(3);
-      expect(parsed.project.layers).toHaveLength(6);
+      expect(parsed.project.layers).toHaveLength(5);
       expect(parsed.project.features.length).toBe(demo.features.length);
-      expect(Object.keys(parsed.project.assets)).toHaveLength(2);
+      expect(Object.keys(parsed.project.assets)).toHaveLength(1);
     }
   });
 

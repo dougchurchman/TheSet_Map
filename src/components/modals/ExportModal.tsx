@@ -135,7 +135,7 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
 
         <button
           type="button"
-          className="btn btn-atlas"
+          className="btn"
           disabled={Boolean(busy)}
           onClick={() =>
             runAction('Exporting SVG…', () =>
@@ -188,7 +188,7 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
       </div>
 
       {busy && (
-        <p style={{ marginTop: '0.85rem', fontWeight: 700, color: 'var(--accent-atlas)' }}>
+        <p style={{ marginTop: '0.85rem', fontWeight: 700, color: 'var(--accent)' }}>
           {busy}
         </p>
       )}

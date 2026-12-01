@@ -6,10 +6,9 @@ import {
   Eye,
   EyeOff,
   Lock,
+  MoreHorizontal,
   Plus,
-  ShieldAlert,
   Trash2,
-  Unlock,
 } from 'lucide-react';
 import {
   formatEraSpanSummary,
@@ -38,18 +37,17 @@ export function LayerPanel() {
   const [cloneTargetByLayer, setCloneTargetByLayer] = useState<Record<ID, ID>>({});
 
   const sortedEras = getSortedEras(project.eras);
-  // Display top-to-bottom (highest z-order first)
   const layersTopDown = [...getSortedLayers(project.layers)].reverse();
 
   const handleAddLayer = () => {
-    addLayer(`New Layer ${project.layers.length + 1}`, {
+    addLayer(`Layer ${project.layers.length + 1}`, {
       mode: 'range',
       startEraId: activeEraId,
       endEraId: activeEraId,
     });
   };
 
-  const renderEraSpanEditor = (layer: Layer) => {
+  const renderLayerOptions = (layer: Layer) => {
     const spanMode =
       layer.eraSpan.mode === 'timeless'
         ? 'timeless'
@@ -62,21 +60,13 @@ export function LayerPanel() {
     };
 
     return (
-      <div
-        style={{
-          paddingTop: '0.5rem',
-          borderTop: '1px dashed var(--border-warm)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.45rem',
-        }}
-      >
+      <div className="layer-options-drawer">
         <label className="field-label">
-          Layer Name
+          Name
           <input
             type="text"
             className="input"
-            style={{ marginTop: '0.2rem', minHeight: '36px' }}
+            style={{ marginTop: '0.2rem' }}
             value={layer.name}
             onChange={(e) => updateLayer(layer.id, { name: e.target.value })}
           />
@@ -97,11 +87,30 @@ export function LayerPanel() {
           />
         </label>
 
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={layer.locked}
+              onChange={(e) => updateLayer(layer.id, { locked: e.target.checked })}
+            />
+            <span>Lock</span>
+          </label>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={layer.dmOnly}
+              onChange={(e) => updateLayer(layer.id, { dmOnly: e.target.checked })}
+            />
+            <span>DM Only</span>
+          </label>
+        </div>
+
         <label className="field-label">
-          Chronological Scope
+          Era Scope
           <select
             className="select"
-            style={{ marginTop: '0.2rem', minHeight: '36px' }}
+            style={{ marginTop: '0.2rem' }}
             value={spanMode}
             onChange={(e) => {
               const mode = e.target.value;
@@ -122,7 +131,7 @@ export function LayerPanel() {
               }
             }}
           >
-            <option value="timeless">Timeless (All Eras)</option>
+            <option value="timeless">All Eras</option>
             <option value="single">Single Era Only</option>
             <option value="range">Era Range</option>
           </select>
@@ -131,10 +140,10 @@ export function LayerPanel() {
         {layer.eraSpan.mode === 'range' && (
           <div className="field-row" style={{ marginBottom: 0 }}>
             <label className="field-label">
-              Start Era
+              From
               <select
                 className="select"
-                style={{ marginTop: '0.2rem', minHeight: '36px' }}
+                style={{ marginTop: '0.2rem' }}
                 value={layer.eraSpan.startEraId ?? sortedEras[0]?.id ?? ''}
                 onChange={(e) => {
                   const startId = e.target.value;
@@ -156,10 +165,10 @@ export function LayerPanel() {
 
             {spanMode === 'range' && (
               <label className="field-label">
-                End Era
+                To
                 <select
                   className="select"
-                  style={{ marginTop: '0.2rem', minHeight: '36px' }}
+                  style={{ marginTop: '0.2rem' }}
                   value={layer.eraSpan.endEraId ?? '__onward__'}
                   onChange={(e) =>
                     updateSpan({
@@ -171,7 +180,7 @@ export function LayerPanel() {
                     })
                   }
                 >
-                  <option value="__onward__">Onward (All Later)</option>
+                  <option value="__onward__">Onward</option>
                   {sortedEras.map((era) => (
                     <option key={era.id} value={era.id}>
                       {era.name}
@@ -183,13 +192,12 @@ export function LayerPanel() {
           </div>
         )}
 
-        {/* Clone Layer to another Era */}
         {sortedEras.length > 1 && (
           <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
             <select
               aria-label="Target era for cloning"
               className="select"
-              style={{ minHeight: '36px', flex: 1 }}
+              style={{ flex: 1 }}
               value={
                 cloneTargetByLayer[layer.id] ??
                 sortedEras.find((e) => e.id !== activeEraId)?.id ??
@@ -220,40 +228,38 @@ export function LayerPanel() {
                 if (targetId) cloneLayerToTargetEra(layer.id, targetId);
               }}
             >
-              <CopyPlus size={16} />
+              <CopyPlus size={15} />
               Clone
             </button>
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem' }}>
-          <div style={{ display: 'flex', gap: '0.35rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.25rem' }}>
+          <div style={{ display: 'flex', gap: '0.2rem' }}>
             <button
               type="button"
-              className="btn btn-compact"
-              title="Move Layer Up (Forward)"
+              className="btn btn-ghost btn-compact"
+              title="Move Up"
               onClick={() => moveLayer(layer.id, 1)}
             >
-              <ArrowUp size={16} />
-              Up
+              <ArrowUp size={15} />
             </button>
             <button
               type="button"
-              className="btn btn-compact"
-              title="Move Layer Down (Back)"
+              className="btn btn-ghost btn-compact"
+              title="Move Down"
               onClick={() => moveLayer(layer.id, -1)}
             >
-              <ArrowDown size={16} />
-              Down
+              <ArrowDown size={15} />
             </button>
           </div>
           {project.layers.length > 1 && (
             <button
               type="button"
-              className="btn btn-compact btn-danger"
+              className="btn btn-danger btn-compact"
               onClick={() => deleteLayer(layer.id)}
             >
-              <Trash2 size={16} />
+              <Trash2 size={15} />
               Delete
             </button>
           )}
@@ -265,25 +271,17 @@ export function LayerPanel() {
   return (
     <section className="panel-section" style={{ flex: 1 }} aria-label="Map layers">
       <div className="panel-heading">
-        <h2 style={{ margin: 0, fontSize: '0.98rem' }}>Layers</h2>
+        <h2 className="panel-title">Layers</h2>
         <button
           type="button"
-          className="btn btn-compact btn-atlas"
+          className="btn btn-ghost btn-compact"
           onClick={handleAddLayer}
+          title="Add new layer"
         >
           <Plus size={16} />
-          Add Layer
+          New
         </button>
       </div>
-
-      <label className="checkbox-row" style={{ marginBottom: '0.6rem', minHeight: '34px' }}>
-        <input
-          type="checkbox"
-          checked={showOtherEraLayers}
-          onChange={(e) => setShowOtherEraLayers(e.target.checked)}
-        />
-        <span>Show layers from other Eras</span>
-      </label>
 
       <div className="layer-list">
         {layersTopDown.map((layer) => {
@@ -298,92 +296,80 @@ export function LayerPanel() {
 
           const isActive = layer.id === activeLayerId;
           const isExpanded = expandedLayerId === layer.id;
-          const count = project.features.filter((f) => f.layerId === layer.id).length;
 
           return (
             <div
               key={layer.id}
-              className={`layer-card ${isActive ? 'active' : ''} ${!inCurrentEra ? 'inactive-era' : ''}`}
+              className={`layer-item ${isActive ? 'active' : ''} ${!inCurrentEra ? 'inactive-era' : ''}`}
             >
-              <div className="layer-row">
+              <div className="layer-row-main">
+                {layer.dmOnly && (
+                  <span
+                    className="dm-dot"
+                    title="DM Only (hidden from Players)"
+                  />
+                )}
+                {layer.locked && (
+                  <Lock size={14} color="var(--ink-muted)" aria-label="Locked" />
+                )}
+
                 <button
                   type="button"
                   className="layer-name-btn"
                   onClick={() => setActiveLayer(layer.id)}
-                  title={`${layer.name} (${count} items)`}
+                  title={`${layer.name} — ${formatEraSpanSummary(layer.eraSpan, project.eras)}`}
                 >
                   {layer.name}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-compact"
-                  style={{ minHeight: '34px', padding: '0.2rem 0.5rem' }}
-                  onClick={() =>
-                    setExpandedLayerId(isExpanded ? null : layer.id)
-                  }
-                >
-                  {isExpanded ? 'Done' : 'Options'}
-                </button>
+
+                <div className="layer-hover-actions">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-compact"
+                    style={{ minHeight: '28px', padding: '0 0.3rem' }}
+                    aria-label={layer.visible ? 'Hide layer' : 'Show layer'}
+                    onClick={() =>
+                      updateLayer(layer.id, { visible: !layer.visible })
+                    }
+                  >
+                    {layer.visible ? <Eye size={15} /> : <EyeOff size={15} />}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-compact"
+                    style={{ minHeight: '28px', padding: '0 0.3rem' }}
+                    aria-label={`Layer options for ${layer.name}`}
+                    aria-expanded={isExpanded}
+                    onClick={() =>
+                      setExpandedLayerId(isExpanded ? null : layer.id)
+                    }
+                  >
+                    <MoreHorizontal size={15} />
+                  </button>
+                </div>
               </div>
 
-              <div className="layer-row" style={{ flexWrap: 'wrap' }}>
-                <span className="badge-era">
+              {!inCurrentEra && (
+                <div className="era-tag-subtle">
                   {formatEraSpanSummary(layer.eraSpan, project.eras)}
-                </span>
-                {layer.dmOnly && (
-                  <span className="badge-dm">
-                    <ShieldAlert size={14} />
-                    DM Only
-                  </span>
-                )}
-              </div>
+                </div>
+              )}
 
-              <div className="layer-row">
-                <button
-                  type="button"
-                  className="btn btn-compact"
-                  style={{ minHeight: '34px', flex: 1 }}
-                  aria-label={layer.visible ? 'Hide layer' : 'Show layer'}
-                  onClick={() =>
-                    updateLayer(layer.id, { visible: !layer.visible })
-                  }
-                >
-                  {layer.visible ? <Eye size={16} /> : <EyeOff size={16} />}
-                  {layer.visible ? 'Shown' : 'Hidden'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-compact"
-                  style={{ minHeight: '34px' }}
-                  aria-label={layer.locked ? 'Unlock layer' : 'Lock layer'}
-                  onClick={() =>
-                    updateLayer(layer.id, { locked: !layer.locked })
-                  }
-                >
-                  {layer.locked ? <Lock size={16} /> : <Unlock size={16} />}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-compact"
-                  style={{
-                    minHeight: '34px',
-                    background: layer.dmOnly ? 'var(--accent-dm-soft)' : undefined,
-                    borderColor: layer.dmOnly ? 'var(--accent-dm)' : undefined,
-                  }}
-                  title="Hide from Player Presentation Mode & player exports"
-                  onClick={() =>
-                    updateLayer(layer.id, { dmOnly: !layer.dmOnly })
-                  }
-                >
-                  <ShieldAlert size={16} />
-                  DM
-                </button>
-              </div>
-
-              {isExpanded && renderEraSpanEditor(layer)}
+              {isExpanded && renderLayerOptions(layer)}
             </div>
           );
         })}
+      </div>
+
+      <div style={{ marginTop: '0.65rem', paddingTop: '0.4rem', borderTop: '1px solid var(--border-hairline)' }}>
+        <label className="checkbox-row" style={{ color: 'var(--ink-secondary)', fontSize: '0.875rem' }}>
+          <input
+            type="checkbox"
+            checked={showOtherEraLayers}
+            onChange={(e) => setShowOtherEraLayers(e.target.checked)}
+          />
+          <span>Show inactive Era layers</span>
+        </label>
       </div>
     </section>
   );

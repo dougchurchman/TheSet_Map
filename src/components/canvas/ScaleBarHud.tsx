@@ -38,9 +38,9 @@ export function ScaleBarHud({ pixelsPerUnit, unit, zoom }: ScaleBarHudProps) {
           display: 'flex',
           justifyContent: 'space-between',
           fontSize: '0.875rem',
-          fontWeight: 700,
+          fontWeight: 600,
           color: 'var(--ink-primary)',
-          marginBottom: '4px',
+          marginBottom: '3px',
           width: `${widthPx}px`,
         }}
       >

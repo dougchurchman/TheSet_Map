@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
-  Clock,
   Ghost,
   Pencil,
   Plus,
@@ -60,74 +59,61 @@ export function EraTimeline() {
   return (
     <>
       <footer className="timeline-bar" aria-label="Chronological Eras">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
-          <Clock size={20} color="var(--accent-seal)" aria-hidden="true" />
-          <strong style={{ fontFamily: 'var(--font-display)', fontSize: '0.98rem' }}>
-            Timeline Eras
-          </strong>
-        </div>
-
         <div className="era-cards-strip">
           {sortedEras.map((era, idx) => {
             const isActive = era.id === activeEraId;
             return (
               <div
                 key={era.id}
-                className={`era-card ${isActive ? 'active' : ''}`}
+                className={`era-tab ${isActive ? 'active' : ''}`}
               >
                 <button
                   type="button"
+                  className="era-tab-btn"
                   onClick={() => setActiveEra(era.id)}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    padding: 0,
-                    textAlign: 'left',
-                  }}
                 >
-                  <div className="era-card-title">
+                  <span>
                     {idx + 1}. {era.name}
-                  </div>
+                  </span>
                   {era.subtitle && (
-                    <div className="era-card-sub">{era.subtitle}</div>
+                    <span className="era-tab-sub">{era.subtitle}</span>
                   )}
                 </button>
 
                 <button
                   type="button"
-                  className="btn btn-compact"
-                  style={{ minHeight: '34px', padding: '0.2rem 0.45rem' }}
+                  className="btn btn-ghost btn-compact era-edit-btn"
+                  style={{ minHeight: '28px', padding: '0 0.25rem' }}
                   aria-label={`Edit ${era.name}`}
                   onClick={() => openEditDialog(era.id)}
                 >
-                  <Pencil size={15} />
+                  <Pencil size={14} />
                 </button>
               </div>
             );
           })}
-
         </div>
 
         <button
           type="button"
-          className="btn btn-atlas"
+          className="btn btn-ghost btn-compact"
           style={{ flexShrink: 0 }}
           onClick={handleAddEra}
         >
-          <Plus size={18} />
+          <Plus size={16} />
           Add Era
         </button>
 
         {/* Ghost Reference Era Onion-Skin */}
         <div className="ghost-controls">
-          <Ghost size={20} color="var(--ink-secondary)" aria-hidden="true" />
+          <Ghost size={16} color="var(--ink-secondary)" aria-hidden="true" />
           <label htmlFor="ghost-era-select" className="field-label">
-            Ghost Reference:
+            Ghost:
           </label>
           <select
             id="ghost-era-select"
             className="select"
-            style={{ width: 'auto', minWidth: '170px', minHeight: '38px' }}
+            style={{ width: 'auto', minWidth: '140px', minHeight: '32px' }}
             value={ghostEraId ?? ''}
             onChange={(e) => setGhostEra(e.target.value || null)}
           >
@@ -146,9 +132,9 @@ export function EraTimeline() {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.4rem',
+                gap: '0.35rem',
                 fontSize: '0.875rem',
-                fontWeight: 600,
+                color: 'var(--ink-secondary)',
               }}
             >
               <span>{Math.round(ghostOpacity * 100)}%</span>
@@ -158,7 +144,7 @@ export function EraTimeline() {
                 min={0.1}
                 max={0.7}
                 step={0.05}
-                style={{ width: '90px' }}
+                style={{ width: '76px' }}
                 value={ghostOpacity}
                 onChange={(e) => setGhostOpacity(Number(e.target.value))}
               />
@@ -171,7 +157,7 @@ export function EraTimeline() {
         open={Boolean(editingEra)}
         onClose={() => setEditingEraId(null)}
         title="Edit Chronological Era"
-        width="520px"
+        width="480px"
         footer={
           <>
             {editingEra && sortedEras.length > 1 && (
@@ -184,7 +170,7 @@ export function EraTimeline() {
                   setEditingEraId(null);
                 }}
               >
-                <Trash2 size={17} />
+                <Trash2 size={16} />
                 Delete Era
               </button>
             )}
@@ -200,13 +186,13 @@ export function EraTimeline() {
               className="btn btn-primary"
               onClick={handleSaveEraEdit}
             >
-              Save Era
+              Save
             </button>
           </>
         }
       >
         {editingEra && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div className="field-group">
               <label htmlFor="era-name-input" className="field-label">
                 Era Name
@@ -223,7 +209,7 @@ export function EraTimeline() {
 
             <div className="field-group">
               <label htmlFor="era-sub-input" className="field-label">
-                Years / Subtitle (optional)
+                Years / Subtitle
               </label>
               <input
                 id="era-sub-input"
@@ -236,23 +222,23 @@ export function EraTimeline() {
             </div>
 
             <div className="field-group">
-              <span className="field-label">Timeline Order</span>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <span className="field-label">Order</span>
+              <div style={{ display: 'flex', gap: '0.45rem' }}>
                 <button
                   type="button"
                   className="btn"
                   onClick={() => moveEra(editingEra.id, -1)}
                 >
-                  <ChevronLeft size={18} />
-                  Move Earlier
+                  <ChevronLeft size={16} />
+                  Earlier
                 </button>
                 <button
                   type="button"
                   className="btn"
                   onClick={() => moveEra(editingEra.id, 1)}
                 >
-                  Move Later
-                  <ChevronRight size={18} />
+                  Later
+                  <ChevronRight size={16} />
                 </button>
               </div>
             </div>

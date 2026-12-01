@@ -1,6 +1,18 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, Minus, Plus, RotateCcw } from 'lucide-react';
+import {
+  Hand,
+  MapPin,
+  Maximize2,
+  Minus,
+  MousePointer,
+  Pentagon,
+  Plus,
+  Spline,
+  Type,
+  Waypoints,
+} from 'lucide-react';
+import { BUILT_IN_ICONS } from '../../assets/fantasyIcons';
 import { getVisibleFeaturesForEra } from '../../model/chronology';
 import {
   distanceBetween,
@@ -14,11 +26,26 @@ import {
   type IconFeature,
   type ID,
   type LineEndpoint,
+  type StraightLineFeature,
 } from '../../model/schema';
-import { useMapStore } from '../../store/useMapStore';
+import { useMapStore, type ToolId } from '../../store/useMapStore';
 import { ScaleBarHud } from './ScaleBarHud';
 import { SvgMapContent, type SvgMapHandlers } from './SvgMapContent';
 import { useViewport } from './useViewport';
+
+const FLOATING_TOOLS: Array<{
+  id: ToolId;
+  label: string;
+  icon: typeof MousePointer;
+}> = [
+  { id: 'select', label: 'Select', icon: MousePointer },
+  { id: 'pan', label: 'Pan', icon: Hand },
+  { id: 'icon', label: 'Icon', icon: MapPin },
+  { id: 'straight-line', label: 'Line', icon: Waypoints },
+  { id: 'region', label: 'Region', icon: Pentagon },
+  { id: 'path', label: 'Path', icon: Spline },
+  { id: 'label', label: 'Label', icon: Type },
+];
 
 type DragOperation =
   | { kind: 'pan'; lastClientX: number; lastClientY: number }
@@ -45,6 +72,7 @@ export function MapCanvas() {
   const updateFeature = useMapStore((s) => s.updateFeature);
   const deleteFeatures = useMapStore((s) => s.deleteFeatures);
   const updateScale = useMapStore((s) => s.updateScale);
+  const updateToolDefaults = useMapStore((s) => s.updateToolDefaults);
   const beginHistoryTransaction = useMapStore((s) => s.beginHistoryTransaction);
   const commitHistoryTransaction = useMapStore((s) => s.commitHistoryTransaction);
   const undo = useMapStore((s) => s.undo);
@@ -690,7 +718,6 @@ export function MapCanvas() {
         ? 'default'
         : 'crosshair';
 
-  const activeEra = project.eras.find((e) => e.id === activeEraId);
   const ghostEra = ghostEraId ? project.eras.find((e) => e.id === ghostEraId) : null;
 
   return (
@@ -742,19 +769,19 @@ export function MapCanvas() {
                   false,
                 )}
                 fill="none"
-                stroke="#8E3728"
-                strokeWidth={3}
-                strokeDasharray="10 6"
+                stroke="#2C5E6E"
+                strokeWidth={2.5}
+                strokeDasharray="8 5"
               />
               {draftLineResolvedPoints.map((p, idx) => (
                 <circle
                   key={idx}
                   cx={p.x}
                   cy={p.y}
-                  r={idx === 0 ? 9 : 6}
-                  fill={idx === 0 ? '#8E3728' : '#FCF9F2'}
-                  stroke="#8E3728"
-                  strokeWidth={2.5}
+                  r={idx === 0 ? 7 : 5}
+                  fill={idx === 0 ? '#2C5E6E' : '#F8F7F4'}
+                  stroke="#2C5E6E"
+                  strokeWidth={2}
                 />
               ))}
               {cursorMapPt && draftLineResolvedPoints.length > 0 && (
@@ -768,14 +795,14 @@ export function MapCanvas() {
                     (draftLineResolvedPoints[draftLineResolvedPoints.length - 1]!.y +
                       cursorMapPt.y) /
                       2 -
-                    14
+                    12
                   }
                   textAnchor="middle"
                   fontFamily="'Source Sans 3', sans-serif"
-                  fontSize={16}
+                  fontSize={14}
                   fontWeight={700}
-                  fill="#8E3728"
-                  stroke="#F6F0E2"
+                  fill="#2C5E6E"
+                  stroke="#F8F7F4"
                   strokeWidth={4}
                   paintOrder="stroke"
                 >
@@ -801,20 +828,20 @@ export function MapCanvas() {
                   cursorMapPt ? [...draftPoints, cursorMapPt] : draftPoints,
                   false,
                 )}
-                fill={activeTool === 'region' ? 'rgba(212, 132, 106, 0.25)' : 'none'}
-                stroke="#2A5B4E"
-                strokeWidth={3}
-                strokeDasharray="8 5"
+                fill={activeTool === 'region' ? 'rgba(44, 94, 110, 0.2)' : 'none'}
+                stroke="#2C5E6E"
+                strokeWidth={2.5}
+                strokeDasharray="7 5"
               />
               {draftPoints.map((p, idx) => (
                 <circle
                   key={idx}
                   cx={p.x}
                   cy={p.y}
-                  r={idx === 0 && activeTool === 'region' ? 9 : 6}
-                  fill={idx === 0 ? '#2A5B4E' : '#FCF9F2'}
-                  stroke="#2A5B4E"
-                  strokeWidth={2.5}
+                  r={idx === 0 && activeTool === 'region' ? 7 : 5}
+                  fill={idx === 0 ? '#2C5E6E' : '#F8F7F4'}
+                  stroke="#2C5E6E"
+                  strokeWidth={2}
                 />
               ))}
             </g>
@@ -829,8 +856,8 @@ export function MapCanvas() {
                   y1={calibrationPts[0]!.y}
                   x2={calibrationPts[1]!.x}
                   y2={calibrationPts[1]!.y}
-                  stroke="#8E3728"
-                  strokeWidth={4}
+                  stroke="#2C5E6E"
+                  strokeWidth={3}
                 />
               )}
               {calibrationPts.map((p, idx) => (
@@ -838,10 +865,10 @@ export function MapCanvas() {
                   key={idx}
                   cx={p.x}
                   cy={p.y}
-                  r={9}
-                  fill="#8E3728"
-                  stroke="#FCF9F2"
-                  strokeWidth={3}
+                  r={7}
+                  fill="#2C5E6E"
+                  stroke="#F8F7F4"
+                  strokeWidth={2.5}
                 />
               ))}
             </g>
@@ -849,45 +876,86 @@ export function MapCanvas() {
         </g>
       </svg>
 
-      {/* Top Floating HUD */}
-      <div className="canvas-hud-top">
-        <div className="hud-pill">
-          <span>Era:</span>
-          <strong style={{ fontFamily: 'var(--font-display)' }}>
-            {activeEra?.name}
-          </strong>
-          {ghostEra && (
-            <span className="badge-era">
-              Ghost: {ghostEra.name} ({Math.round(ghostOpacity * 100)}%)
-            </span>
-          )}
-          {activeLayerLocked && (
-            <span className="badge-dm">Active Layer Locked</span>
-          )}
+      {/* Sleek Floating Tool Pill */}
+      <div className="floating-tool-dock">
+        <div className="floating-tool-pill" role="toolbar" aria-label="Map tools">
+          {FLOATING_TOOLS.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <button
+                key={tool.id}
+                type="button"
+                className="tool-pill-btn"
+                aria-pressed={activeTool === tool.id}
+                onClick={() => setActiveTool(tool.id)}
+              >
+                <Icon size={16} aria-hidden="true" />
+                <span>{tool.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Interactive prompts for drafting or scale calibration */}
+        {/* Compact contextual sub-bars ONLY when actively placing or drawing */}
+        {activeTool === 'icon' && (
+          <div className="floating-subbar">
+            <label htmlFor="quick-icon-select" className="field-label">
+              Symbol:
+            </label>
+            <select
+              id="quick-icon-select"
+              className="select"
+              style={{ width: 'auto', minHeight: '32px' }}
+              value={toolDefaults.iconKey}
+              onChange={(e) => updateToolDefaults({ iconKey: e.target.value })}
+            >
+              {BUILT_IN_ICONS.map((ic) => (
+                <option key={ic.key} value={ic.key}>
+                  {ic.label}
+                </option>
+              ))}
+            </select>
+            <span style={{ color: 'var(--ink-secondary)' }}>Click map to place</span>
+          </div>
+        )}
+
         {activeTool === 'straight-line' && (
-          <div className="hud-pill">
-            <span>
-              Click icons to bind or click canvas.{' '}
+          <div className="floating-subbar">
+            <select
+              aria-label="Default line style"
+              className="select"
+              style={{ width: 'auto', minHeight: '32px' }}
+              value={toolDefaults.lineStyle}
+              onChange={(e) =>
+                updateToolDefaults({
+                  lineStyle: e.target.value as StraightLineFeature['lineStyle'],
+                })
+              }
+            >
+              <option value="solid">Solid</option>
+              <option value="dashed">Dashed</option>
+              <option value="dotted">Dotted</option>
+              <option value="double">Double</option>
+              <option value="glow">Glow</option>
+            </select>
+            <span style={{ color: 'var(--ink-secondary)' }}>
               {draftLineNodes.length >= 2
-                ? 'Double-click / Enter to finish, or click start node to close loop.'
-                : 'Hold Shift for 15° snap.'}
+                ? 'Enter to finish or click start to close'
+                : 'Click icons or canvas (Shift = 15°)'}
             </span>
             {draftLineNodes.length >= 2 && (
               <>
                 <button
                   type="button"
-                  className="btn btn-compact btn-primary"
+                  className="btn btn-primary btn-compact"
                   onClick={() => finishDraftLine(false)}
                 >
-                  Finish Line
+                  Finish
                 </button>
                 {draftLineNodes.length >= 3 && (
                   <button
                     type="button"
-                    className="btn btn-compact btn-atlas"
+                    className="btn btn-compact"
                     onClick={() => finishDraftLine(true)}
                   >
                     Close Loop
@@ -899,17 +967,17 @@ export function MapCanvas() {
         )}
 
         {(activeTool === 'region' || activeTool === 'path') && (
-          <div className="hud-pill">
-            <span>
+          <div className="floating-subbar">
+            <span style={{ color: 'var(--ink-secondary)' }}>
               {activeTool === 'region'
-                ? 'Click vertices; click first point or press Enter to close region.'
-                : 'Click waypoints; double-click or press Enter to finish route.'}
+                ? 'Click vertices; click start or press Enter to close'
+                : 'Click points; double-click or press Enter to finish'}
             </span>
             {((activeTool === 'region' && draftPoints.length >= 3) ||
               (activeTool === 'path' && draftPoints.length >= 2)) && (
               <button
                 type="button"
-                className="btn btn-compact btn-atlas"
+                className="btn btn-primary btn-compact"
                 onClick={finishDraftRegionOrPath}
               >
                 Finish
@@ -919,15 +987,15 @@ export function MapCanvas() {
         )}
 
         {activeTool === 'calibrate-scale' && (
-          <div className="hud-pill">
+          <div className="floating-subbar">
             {calibrationPts.length < 2 ? (
               <span>
                 Click <strong>{calibrationPts.length === 0 ? 'Point A' : 'Point B'}</strong>{' '}
-                across a known distance (e.g. your Azgaar scale bar).
+                across a known distance
               </span>
             ) : (
               <>
-                <label htmlFor="cal-dist" style={{ fontWeight: 700 }}>
+                <label htmlFor="cal-dist" className="field-label">
                   Distance:
                 </label>
                 <input
@@ -935,14 +1003,14 @@ export function MapCanvas() {
                   type="number"
                   min={1}
                   className="input"
-                  style={{ width: '96px', minHeight: '36px' }}
+                  style={{ width: '90px', minHeight: '32px' }}
                   value={calibrationDist}
                   onChange={(e) => setCalibrationDist(e.target.value)}
                 />
                 <select
                   aria-label="Distance unit"
                   className="select"
-                  style={{ width: '78px', minHeight: '36px' }}
+                  style={{ width: '72px', minHeight: '32px' }}
                   value={calibrationUnit}
                   onChange={(e) => setCalibrationUnit(e.target.value as 'mi' | 'km')}
                 >
@@ -951,65 +1019,84 @@ export function MapCanvas() {
                 </select>
                 <button
                   type="button"
-                  className="btn btn-compact btn-primary"
+                  className="btn btn-primary btn-compact"
                   onClick={applyScaleCalibration}
                 >
-                  Apply Scale
+                  Apply
                 </button>
               </>
+            )}
+            <button
+              type="button"
+              className="btn btn-ghost btn-compact"
+              onClick={() => setActiveTool('select')}
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+
+        {(ghostEra || activeLayerLocked) && (
+          <div className="floating-subbar" style={{ fontSize: '0.875rem' }}>
+            {ghostEra && (
+              <span>
+                Ghost: <strong>{ghostEra.name}</strong> ({Math.round(ghostOpacity * 100)}%)
+              </span>
+            )}
+            {activeLayerLocked && (
+              <span style={{ color: 'var(--danger)' }}>Active layer is locked</span>
             )}
           </div>
         )}
       </div>
 
-      {/* Bottom Zoom Controls & Calibrated Scale Bar (non-overlapping flex row) */}
+      {/* Bottom Zoom Controls & Calibrated Scale Bar */}
       <div className="canvas-hud-bottom">
-        <div className="canvas-hud-bottom-left">
+        <div className="zoom-pill">
           <button
             type="button"
-            className="btn btn-compact"
+            className="btn btn-ghost btn-compact"
             aria-label="Zoom out"
             onClick={() => {
               const el = stageRef.current;
               if (el) zoomAtPoint(0.82, el.clientWidth / 2, el.clientHeight / 2);
             }}
           >
-            <Minus size={18} />
+            <Minus size={16} />
           </button>
-          <span className="hud-pill" style={{ minHeight: '38px' }}>
+          <span style={{ padding: '0 0.35rem', fontSize: '0.875rem', fontWeight: 600 }}>
             {Math.round(viewport.zoom * 100)}%
           </span>
           <button
             type="button"
-            className="btn btn-compact"
+            className="btn btn-ghost btn-compact"
             aria-label="Zoom in"
             onClick={() => {
               const el = stageRef.current;
               if (el) zoomAtPoint(1.22, el.clientWidth / 2, el.clientHeight / 2);
             }}
           >
-            <Plus size={18} />
+            <Plus size={16} />
           </button>
           <button
             type="button"
-            className="btn btn-compact"
+            className="btn btn-ghost btn-compact"
             onClick={() => {
               const el = stageRef.current;
               if (el) fitToContainer(el.clientWidth, el.clientHeight);
             }}
           >
-            <Maximize2 size={16} />
+            <Maximize2 size={15} />
             Fit
           </button>
           <button
             type="button"
-            className="btn btn-compact"
+            className="btn btn-ghost btn-compact"
             onClick={() => {
               const el = stageRef.current;
               if (el) resetTo100(el.clientWidth, el.clientHeight);
             }}
           >
-            <RotateCcw size={16} />
             100%
           </button>
         </div>

@@ -82,13 +82,13 @@ export function WelcomeModal({
           <Compass size={26} />
           <span>Open Demo Atlas</span>
           <span style={{ fontSize: '0.85rem', fontWeight: 400, opacity: 0.92 }}>
-            “The Six-Tower Pact” (3 Eras + Hexagon)
+            “Western Reach Atlas” (3 Eras)
           </span>
         </button>
 
         <button
           type="button"
-          className="btn btn-atlas"
+          className="btn"
           style={{
             flexDirection: 'column',
             minHeight: '108px',
@@ -160,7 +160,7 @@ export function WelcomeModal({
                 <div style={{ display: 'flex', gap: '0.4rem' }}>
                   <button
                     type="button"
-                    className="btn btn-compact btn-atlas"
+                    className="btn btn-compact btn-primary"
                     onClick={async () => {
                       const loaded = await loadProjectFromDb(item.id);
                       if (loaded) loadProject(loaded, true);

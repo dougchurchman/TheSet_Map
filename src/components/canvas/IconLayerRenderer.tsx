@@ -1,5 +1,5 @@
 import type React from 'react';
-import { BUILT_IN_ICON_MAP } from '../../assets/fantasyIcons';
+import { resolveBuiltInIcon } from '../../assets/fantasyIcons';
 import type { IconFeature, ID, MapAsset } from '../../model/schema';
 
 interface IconLayerRendererProps {
@@ -25,7 +25,8 @@ export function IconLayerRenderer({
   const customAsset = icon.iconKey.startsWith('asset:')
     ? assets[icon.iconKey.slice('asset:'.length)]
     : undefined;
-  const builtIn = !customAsset ? BUILT_IN_ICON_MAP.get(icon.iconKey) : undefined;
+  const builtIn = !customAsset ? resolveBuiltInIcon(icon.iconKey) : undefined;
+  const IconComponent = builtIn?.component;
 
   const pinRadius = half + 5;
 
@@ -50,10 +51,10 @@ export function IconLayerRenderer({
         <circle
           cx={0}
           cy={0}
-          r={pinRadius + 8}
-          fill="rgba(42, 91, 78, 0.16)"
-          stroke="#2A5B4E"
-          strokeWidth={3}
+          r={pinRadius + 7}
+          fill="rgba(44, 94, 110, 0.16)"
+          stroke="#2C5E6E"
+          strokeWidth={2.5}
         />
       )}
 
@@ -62,11 +63,11 @@ export function IconLayerRenderer({
         <circle
           cx={0}
           cy={0}
-          r={pinRadius + 6}
+          r={pinRadius + 5}
           fill="none"
-          stroke="#2A5B4E"
-          strokeWidth={3}
-          strokeDasharray="5 3"
+          stroke="#2C5E6E"
+          strokeWidth={2.2}
+          strokeDasharray="4 3"
         />
       )}
 
@@ -78,7 +79,7 @@ export function IconLayerRenderer({
           r={pinRadius}
           fill={icon.fillColor}
           stroke={icon.color}
-          strokeWidth={2.2}
+          strokeWidth={1.8}
         />
       )}
 
@@ -88,10 +89,10 @@ export function IconLayerRenderer({
           y={-pinRadius}
           width={pinRadius * 2}
           height={pinRadius * 2}
-          rx={8}
+          rx={7}
           fill={icon.fillColor}
           stroke={icon.color}
-          strokeWidth={2.2}
+          strokeWidth={1.8}
         />
       )}
 
@@ -100,11 +101,11 @@ export function IconLayerRenderer({
           d={`M ${-pinRadius} ${-pinRadius * 0.85} H ${pinRadius} V ${pinRadius * 0.15} C ${pinRadius} ${pinRadius * 0.78}, 0 ${pinRadius * 1.15}, 0 ${pinRadius * 1.15} C 0 ${pinRadius * 1.15}, ${-pinRadius} ${pinRadius * 0.78}, ${-pinRadius} ${pinRadius * 0.15} Z`}
           fill={icon.fillColor}
           stroke={icon.color}
-          strokeWidth={2.2}
+          strokeWidth={1.8}
         />
       )}
 
-      {/* Built-in SVG icon or Custom uploaded image */}
+      {/* Clean Lucide cartographic icon or custom uploaded image */}
       {customAsset ? (
         <image
           href={customAsset.dataUrl}
@@ -115,18 +116,16 @@ export function IconLayerRenderer({
           preserveAspectRatio="xMidYMid meet"
         />
       ) : (
-        <svg
-          x={-half}
-          y={-half}
-          width={icon.size}
-          height={icon.size}
-          viewBox="0 0 24 24"
-          color={icon.color}
-          overflow="visible"
-          dangerouslySetInnerHTML={{
-            __html: builtIn?.svgMarkup ?? BUILT_IN_ICON_MAP.get('sun-gear')!.svgMarkup,
-          }}
-        />
+        IconComponent && (
+          <IconComponent
+            x={-half * 0.78}
+            y={-half * 0.78}
+            width={icon.size * 0.78}
+            height={icon.size * 0.78}
+            color={icon.color}
+            strokeWidth={2}
+          />
+        )
       )}
 
       {icon.showLabel && icon.name && (
@@ -136,11 +135,11 @@ export function IconLayerRenderer({
           textAnchor="middle"
           dominantBaseline="hanging"
           fontFamily="'Source Sans 3', sans-serif"
-          fontSize={16}
-          fontWeight={700}
-          fill="#231A11"
-          stroke="#F6F0E2"
-          strokeWidth={4}
+          fontSize={13}
+          fontWeight={600}
+          fill="#1C1B1A"
+          stroke="#F8F7F4"
+          strokeWidth={3.5}
           strokeOpacity={0.9}
           paintOrder="stroke"
           pointerEvents="none"

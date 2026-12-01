@@ -103,7 +103,7 @@ export function GeoJsonImportModal({ open, onClose }: GeoJsonImportModalProps) {
       </p>
 
       <label
-        className="btn btn-atlas"
+        className="btn"
         style={{ width: '100%', cursor: 'pointer', marginBottom: '0.85rem' }}
       >
         <FileJson size={18} />

@@ -72,14 +72,14 @@ export function EraCompareView() {
   return (
     <div className="fullscreen-mode">
       <header className="topbar">
-        <div className="topbar-group">
+        <div className="topbar-left" style={{ gap: '0.6rem' }}>
           <button
             type="button"
-            className="btn"
+            className="btn btn-ghost"
             onClick={() => setMode('edit')}
           >
-            <ArrowLeft size={18} />
-            Back to Editor
+            <ArrowLeft size={16} />
+            Back
           </button>
 
           <label className="field-label" style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
@@ -115,22 +115,22 @@ export function EraCompareView() {
           </label>
         </div>
 
-        <div className="topbar-group">
-          <div className="segmented" role="group" aria-label="Comparison layout">
+        <div className="topbar-right" style={{ gap: '0.6rem' }}>
+          <div className="mode-tabs" role="group" aria-label="Comparison layout">
             <button
               type="button"
               aria-pressed={compareLayout === 'swipe'}
               onClick={() => setCompareConfig({ compareLayout: 'swipe' })}
             >
-              <MoveHorizontal size={17} />
-              Swipe Curtain
+              <MoveHorizontal size={15} />
+              Swipe
             </button>
             <button
               type="button"
               aria-pressed={compareLayout === 'side-by-side'}
               onClick={() => setCompareConfig({ compareLayout: 'side-by-side' })}
             >
-              <Columns2 size={17} />
+              <Columns2 size={15} />
               Side-by-Side
             </button>
           </div>

@@ -28,6 +28,7 @@ export type ToolId =
 export type AppMode = 'edit' | 'present' | 'compare';
 export type CompareLayout = 'swipe' | 'side-by-side';
 export type UiScale = 1 | 1.15 | 1.3;
+export type UiTheme = 'light' | 'dark';
 export type SaveStatus = 'saved' | 'saving' | 'unsaved';
 
 export interface ToolDefaults {
@@ -65,6 +66,8 @@ interface MapStoreState {
   compareLayout: CompareLayout;
   compareIncludeDmOnly: boolean;
   uiScale: UiScale;
+  theme: UiTheme;
+  leftSidebarOpen: boolean;
   saveStatus: SaveStatus;
   showOtherEraLayers: boolean;
   showWelcomeModal: boolean;
@@ -80,6 +83,8 @@ interface MapStoreState {
   setProjectName: (name: string) => void;
   setSaveStatus: (status: SaveStatus) => void;
   setUiScale: (scale: UiScale) => void;
+  setTheme: (theme: UiTheme) => void;
+  toggleLeftSidebar: () => void;
 
   // Navigation & Modes
   setActiveEra: (eraId: ID) => void;
@@ -153,7 +158,7 @@ function resolveInitialIds(project: MapProject) {
   const firstEraId = eras[0]?.id ?? createId();
   const lastEraId = eras[eras.length - 1]?.id ?? firstEraId;
   const networkOrFirstLayer =
-    layers.find((l) => l.name.toLowerCase().includes('network')) ?? layers[0];
+    layers.find((l) => l.name.toLowerCase().includes('watchpoint')) ?? layers[0];
 
   return {
     activeEraId: firstEraId,
@@ -180,28 +185,30 @@ export const useMapStore = create<MapStoreState>((set, get) => ({
   compareLayout: 'swipe',
   compareIncludeDmOnly: true,
   uiScale: 1,
+  theme: 'light',
+  leftSidebarOpen: true,
   saveStatus: 'saved',
-  showOtherEraLayers: true,
-  showWelcomeModal: true,
+  showOtherEraLayers: false,
+  showWelcomeModal: false,
   toolDefaults: {
-    iconKey: 'sun-gear',
+    iconKey: 'node',
     pinStyle: 'circle',
-    iconSize: 34,
-    iconColor: '#231A11',
-    iconFillColor: '#FAF4E4',
+    iconSize: 22,
+    iconColor: '#1C1B1A',
+    iconFillColor: '#F8F7F4',
     lineStyle: 'dashed',
-    lineColor: '#231A11',
-    lineWidth: 3,
+    lineColor: '#1C1B1A',
+    lineWidth: 2,
     lineClosed: false,
     lineShowDistances: true,
     regionFillColor: '#D4846A',
-    regionFillOpacity: 0.42,
+    regionFillOpacity: 0.3,
     regionStrokeColor: '#5B2F1F',
-    pathColor: '#6A4E33',
-    pathWidth: 3,
+    pathColor: '#5C4632',
+    pathWidth: 2.5,
     pathSmooth: true,
-    labelFontSize: 32,
-    labelColor: '#231A11',
+    labelFontSize: 24,
+    labelColor: '#1C1B1A',
   },
   past: [],
   future: [],
@@ -237,6 +244,8 @@ export const useMapStore = create<MapStoreState>((set, get) => ({
 
   setSaveStatus: (saveStatus) => set({ saveStatus }),
   setUiScale: (uiScale) => set({ uiScale }),
+  setTheme: (theme) => set({ theme }),
+  toggleLeftSidebar: () => set((s) => ({ leftSidebarOpen: !s.leftSidebarOpen })),
 
   setActiveEra: (activeEraId) =>
     set((s) => ({

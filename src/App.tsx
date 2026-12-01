@@ -8,9 +8,9 @@ import { EraCompareView } from './components/modes/EraCompareView';
 import { PlayerPresentationView } from './components/modes/PlayerPresentationView';
 import { InspectorPanel } from './components/panels/InspectorPanel';
 import { LayerPanel } from './components/panels/LayerPanel';
-import { ToolRail } from './components/panels/ToolRail';
 import { TopBar } from './components/panels/TopBar';
 import { EraTimeline } from './components/timeline/EraTimeline';
+import { createDemoProject } from './model/demoProject';
 import { loadLastProjectFromDb, saveProjectToDb } from './persistence/storage';
 import { useMapStore } from './store/useMapStore';
 
@@ -18,6 +18,8 @@ export function App() {
   const project = useMapStore((s) => s.project);
   const mode = useMapStore((s) => s.mode);
   const uiScale = useMapStore((s) => s.uiScale);
+  const theme = useMapStore((s) => s.theme);
+  const leftSidebarOpen = useMapStore((s) => s.leftSidebarOpen);
   const showWelcomeModal = useMapStore((s) => s.showWelcomeModal);
 
   const loadProject = useMapStore((s) => s.loadProject);
@@ -28,16 +30,26 @@ export function App() {
   const [geoJsonModalOpen, setGeoJsonModalOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
 
-  // Sync UI Text Scale CSS variable
+  // Sync UI Text Scale and Theme attributes
   useEffect(() => {
     document.documentElement.style.setProperty('--ui-scale', String(uiScale));
   }, [uiScale]);
 
-  // Restore last opened project from IndexedDB on initial boot if available
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  // Restore last opened project from IndexedDB on boot (migrating old placeholder SVG demo if found)
   useEffect(() => {
     loadLastProjectFromDb()
       .then((saved) => {
-        if (saved) {
+        if (!saved) return;
+        const hasOldCartoonDemo = Object.values(saved.assets).some(
+          (a) => a.name === 'Heartland Coastline (Era 1)',
+        );
+        if (hasOldCartoonDemo) {
+          loadProject(createDemoProject(), true);
+        } else {
           loadProject(saved, true);
         }
       })
@@ -75,10 +87,11 @@ export function App() {
       />
 
       <main className="workspace-body">
-        <aside className="sidebar sidebar-left" aria-label="Tools and layers">
-          <ToolRail />
-          <LayerPanel />
-        </aside>
+        {leftSidebarOpen && (
+          <aside className="sidebar-left" aria-label="Layers">
+            <LayerPanel />
+          </aside>
+        )}
 
         <MapCanvas />
 
