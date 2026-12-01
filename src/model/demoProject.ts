@@ -3,10 +3,11 @@ import { createId, type MapProject } from './schema';
 
 export const CLEAN_MAP_WIDTH = 1800;
 export const CLEAN_MAP_HEIGHT = 1800;
-export const CLEAN_MAP_PIXELS_PER_MILE = 0.21;
+export const CLEAN_MAP_PIXELS_PER_MILE = 0.347;
 
-const OFFSET_X = 362;
-const OFFSET_Y = 515;
+const RESAMPLE_SCALE = 1.654602;
+const OFFSET_X = 9.0;
+const OFFSET_Y = 262.98;
 
 export function createCleanStarterProject(name = 'TheSet Atlas'): MapProject {
   const projectId = createId();
@@ -124,7 +125,7 @@ export function createCleanStarterProject(name = 'TheSet Atlas'): MapProject {
       [baseMapId]: {
         id: baseMapId,
         kind: 'base-map',
-        name: 'Clean World Base Map (1800x1800)',
+        name: 'Clean World Base Map (1800x1800 Fit)',
         mimeType: 'image/jpeg',
         dataUrl: cleanBaseMapUrl,
         width: CLEAN_MAP_WIDTH,
@@ -156,7 +157,10 @@ export function createDemoProject(): MapProject {
   const secretWestId = createId();
   const secretEastId = createId();
 
-  const pt = (x: number, y: number) => ({ x: x + OFFSET_X, y: y + OFFSET_Y });
+  const pt = (x: number, y: number) => ({
+    x: Math.round(x * RESAMPLE_SCALE + OFFSET_X),
+    y: Math.round(y * RESAMPLE_SCALE + OFFSET_Y),
+  });
 
   return {
     schemaVersion: 1,
@@ -459,7 +463,7 @@ export function createDemoProject(): MapProject {
       [baseMapId]: {
         id: baseMapId,
         kind: 'base-map',
-        name: 'Clean World Base Map (1800x1800)',
+        name: 'Clean World Base Map (1800x1800 Fit)',
         mimeType: 'image/jpeg',
         dataUrl: cleanBaseMapUrl,
         width: CLEAN_MAP_WIDTH,
