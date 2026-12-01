@@ -49,7 +49,12 @@ export function App() {
             a.name === 'Heartland Coastline (Era 1)' ||
             a.name === 'Azgaar Reference Map',
         );
-        if (hasOldDemoAsset) {
+        const isUntouched1376Starter =
+          saved.features.length === 0 &&
+          Object.values(saved.assets).some(
+            (a) => a.name === 'Clean World Base Map' && a.width === 1376,
+          );
+        if (hasOldDemoAsset || isUntouched1376Starter) {
           loadProject(createCleanStarterProject(), true);
         } else {
           loadProject(saved, true);

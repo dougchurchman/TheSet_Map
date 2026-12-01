@@ -12,8 +12,8 @@ describe('storage serialization', () => {
     expect(starter.eras).toHaveLength(3);
     expect(starter.layers).toHaveLength(5);
     expect(Object.keys(starter.assets)).toHaveLength(1);
-    expect(starter.canvas.width).toBe(1376);
-    expect(starter.canvas.height).toBe(768);
+    expect(starter.canvas.width).toBe(1800);
+    expect(starter.canvas.height).toBe(1800);
   });
 
   it('round-trips a full project including assets, eras, layers, and bound features', () => {

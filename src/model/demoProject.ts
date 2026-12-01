@@ -1,9 +1,12 @@
 import cleanBaseMapUrl from '../assets/clean-base-map.jpg?inline';
 import { createId, type MapProject } from './schema';
 
-export const CLEAN_MAP_WIDTH = 1376;
-export const CLEAN_MAP_HEIGHT = 768;
+export const CLEAN_MAP_WIDTH = 1800;
+export const CLEAN_MAP_HEIGHT = 1800;
 export const CLEAN_MAP_PIXELS_PER_MILE = 0.21;
+
+const OFFSET_X = 362;
+const OFFSET_Y = 515;
 
 export function createCleanStarterProject(name = 'TheSet Atlas'): MapProject {
   const projectId = createId();
@@ -27,7 +30,7 @@ export function createCleanStarterProject(name = 'TheSet Atlas'): MapProject {
     canvas: {
       width: CLEAN_MAP_WIDTH,
       height: CLEAN_MAP_HEIGHT,
-      backgroundColor: '#75857F',
+      backgroundColor: '#789089',
       defaultBaseMapAssetId: baseMapId,
     },
     scale: {
@@ -121,7 +124,7 @@ export function createCleanStarterProject(name = 'TheSet Atlas'): MapProject {
       [baseMapId]: {
         id: baseMapId,
         kind: 'base-map',
-        name: 'Clean World Base Map',
+        name: 'Clean World Base Map (1800x1800)',
         mimeType: 'image/jpeg',
         dataUrl: cleanBaseMapUrl,
         width: CLEAN_MAP_WIDTH,
@@ -153,6 +156,8 @@ export function createDemoProject(): MapProject {
   const secretWestId = createId();
   const secretEastId = createId();
 
+  const pt = (x: number, y: number) => ({ x: x + OFFSET_X, y: y + OFFSET_Y });
+
   return {
     schemaVersion: 1,
     id: projectId,
@@ -161,7 +166,7 @@ export function createDemoProject(): MapProject {
     canvas: {
       width: CLEAN_MAP_WIDTH,
       height: CLEAN_MAP_HEIGHT,
-      backgroundColor: '#75857F',
+      backgroundColor: '#789089',
       defaultBaseMapAssetId: baseMapId,
     },
     scale: {
@@ -259,12 +264,12 @@ export function createDemoProject(): MapProject {
         tags: ['league'],
         type: 'region',
         points: [
-          { x: 140, y: 375 },
-          { x: 330, y: 355 },
-          { x: 390, y: 530 },
-          { x: 325, y: 685 },
-          { x: 150, y: 645 },
-          { x: 110, y: 485 },
+          pt(140, 375),
+          pt(330, 355),
+          pt(390, 530),
+          pt(325, 685),
+          pt(150, 645),
+          pt(110, 485),
         ],
         fillColor: '#D4846A',
         fillOpacity: 0.24,
@@ -283,11 +288,11 @@ export function createDemoProject(): MapProject {
         tags: ['charter'],
         type: 'region',
         points: [
-          { x: 435, y: 170 },
-          { x: 590, y: 145 },
-          { x: 625, y: 292 },
-          { x: 485, y: 325 },
-          { x: 425, y: 255 },
+          pt(435, 170),
+          pt(590, 145),
+          pt(625, 292),
+          pt(485, 325),
+          pt(425, 255),
         ],
         fillColor: '#6EA39B',
         fillOpacity: 0.26,
@@ -305,10 +310,10 @@ export function createDemoProject(): MapProject {
         tags: ['sea-lane'],
         type: 'path',
         points: [
-          { x: 342, y: 455 },
-          { x: 450, y: 385 },
-          { x: 550, y: 362 },
-          { x: 635, y: 412 },
+          pt(342, 455),
+          pt(450, 385),
+          pt(550, 362),
+          pt(635, 412),
         ],
         smooth: true,
         strokeColor: '#F8F7F4',
@@ -322,8 +327,7 @@ export function createDemoProject(): MapProject {
         notes: 'Drag any watchpoint icon to update connected lines and distances live.',
         tags: ['beacon'],
         type: 'icon',
-        x: 275,
-        y: 403,
+        ...pt(275, 403),
         iconKey: 'node',
         size: 24,
         pinStyle: 'circle',
@@ -338,8 +342,7 @@ export function createDemoProject(): MapProject {
         name: 'South Haven',
         tags: ['port'],
         type: 'icon',
-        x: 302,
-        y: 603,
+        ...pt(302, 603),
         iconKey: 'port',
         size: 24,
         pinStyle: 'circle',
@@ -354,8 +357,7 @@ export function createDemoProject(): MapProject {
         name: 'Westgate Spire',
         tags: ['watchpoint'],
         type: 'icon',
-        x: 634,
-        y: 443,
+        ...pt(634, 443),
         iconKey: 'waypoint',
         size: 24,
         pinStyle: 'circle',
@@ -372,8 +374,7 @@ export function createDemoProject(): MapProject {
         tags: ['battle'],
         eraSpanOverride: { mode: 'range', startEraId: era2Id, endEraId: null },
         type: 'icon',
-        x: 490,
-        y: 454,
+        ...pt(490, 454),
         iconKey: 'swords',
         size: 24,
         pinStyle: 'badge',
@@ -409,8 +410,7 @@ export function createDemoProject(): MapProject {
         notes: 'DM Secret: Hidden planar anchor beneath the western shoals.',
         tags: ['secret'],
         type: 'icon',
-        x: 208,
-        y: 511,
+        ...pt(208, 511),
         iconKey: 'arcane',
         size: 22,
         pinStyle: 'shield',
@@ -426,8 +426,7 @@ export function createDemoProject(): MapProject {
         notes: 'DM Secret: Subterranean destination node.',
         tags: ['secret'],
         type: 'icon',
-        x: 778,
-        y: 574,
+        ...pt(778, 574),
         iconKey: 'ley-hex',
         size: 22,
         pinStyle: 'shield',
@@ -460,7 +459,7 @@ export function createDemoProject(): MapProject {
       [baseMapId]: {
         id: baseMapId,
         kind: 'base-map',
-        name: 'Clean World Base Map',
+        name: 'Clean World Base Map (1800x1800)',
         mimeType: 'image/jpeg',
         dataUrl: cleanBaseMapUrl,
         width: CLEAN_MAP_WIDTH,
