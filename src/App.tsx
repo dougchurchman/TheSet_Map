@@ -10,7 +10,7 @@ import { InspectorPanel } from './components/panels/InspectorPanel';
 import { LayerPanel } from './components/panels/LayerPanel';
 import { TopBar } from './components/panels/TopBar';
 import { EraTimeline } from './components/timeline/EraTimeline';
-import { createCleanStarterProject } from './model/demoProject';
+import { createTheSetTerrainProject } from './model/demoProject';
 import { loadLastProjectFromDb, saveProjectToDb } from './persistence/storage';
 import { useMapStore } from './store/useMapStore';
 
@@ -51,13 +51,17 @@ export function App() {
         );
         const isUntouchedOldStarter =
           saved.features.length === 0 &&
-          Object.values(saved.assets).some(
+          (Object.values(saved.assets).some(
             (a) =>
               (a.name === 'Clean World Base Map' && a.width === 1376) ||
-              a.name === 'Clean World Base Map (1800x1800)',
-          );
+              a.name === 'Clean World Base Map (1800x1800)' ||
+              a.name === 'Clean World Base Map (1800x1800 Fit)',
+          ) ||
+            (saved.name === 'TheSet_Full' &&
+              saved.layers.length === 0 &&
+              (saved.eras.length !== 1 || saved.eras[0]?.name !== 'Pre-History')));
         if (hasOldDemoAsset || isUntouchedOldStarter) {
-          loadProject(createCleanStarterProject(), true);
+          loadProject(createTheSetTerrainProject(), true);
         } else {
           loadProject(saved, true);
         }

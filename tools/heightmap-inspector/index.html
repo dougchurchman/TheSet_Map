@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Heightmap Inspector & Comparator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #141413;
+      color: #e6e4dd;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #1c1b1a;
+      border-bottom: 1px solid #302e2b;
+      flex-wrap: wrap;
+    }
+    .title {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      background: #141413;
+      border: 1px solid #302e2b;
+      border-radius: 8px;
+    }
+    button, label.file-btn {
+      background: transparent;
+      color: #c7c3b8;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+    }
+    button:hover, label.file-btn:hover {
+      background: #272523;
+      color: #fff;
+    }
+    button.active {
+      background: #3d5a58;
+      border-color: #6b9a96;
+      color: #fff;
+    }
+    button.diff-active {
+      background: #1f4f5c;
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+    input[type="file"] { display: none; }
+    .readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #b7b3a8;
+      background: #22211f;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid #302e2b;
+    }
+    .node-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      background: #181716;
+      border-bottom: 1px solid #2b2926;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #b7b3a8;
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid #35332f;
+      background: #21201e;
+    }
+    .pill.land { border-color: #3b7a57; color: #86efac; background: rgba(34, 197, 94, 0.12); }
+    .pill.sea { border-color: #993333; color: #fca5a5; background: rgba(239, 68, 68, 0.14); }
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: auto;
+    }
+    .stage {
+      position: relative;
+      max-width: min(84vh, 92vw);
+      max-height: min(84vh, 92vw);
+      aspect-ratio: 1 / 1;
+      border: 1px solid #3c3935;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title" id="mapTitle">Heightmap Inspector</div>
+    <div class="controls">
+      <div class="group" title="Load custom PNG heightmaps">
+        <label class="file-btn">Load Base…<input id="fileBase" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+        <label class="file-btn">Load Compare…<input id="fileCompare" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+      </div>
+      <div class="group" title="Switch heightmap version">
+        <button id="verExisting">Base / Existing</button>
+        <button id="verProposed" class="active">Current / Proposed</button>
+        <button id="verDiff">Diff Overlay</button>
+      </div>
+      <div class="group" title="Shading mode">
+        <button id="modeRaw">Raw Grayscale</button>
+        <button id="modeContrast">High Contrast</button>
+        <button id="modeRelief" class="active">Azgaar Elevation Preview</button>
+      </div>
+      <div class="group" title="Map overlays">
+        <button id="toggleGrid" class="active">Grid (A–J / 1–10)</button>
+        <button id="toggleHex" class="active">Course Hexagon</button>
+      </div>
+      <span class="readout" id="readout">Hover map for grid, coords &amp; height (sea = 20) · Click to pin coord</span>
+    </div>
+  </header>
+  <div class="node-strip" id="nodeStrip">Loading default project heightmaps…</div>
+  <main>
+    <div class="stage" id="stage">
+      <canvas id="c" width="1800" height="1800"></canvas>
+    </div>
+  </main>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const readout = document.getElementById('readout');
+    const nodeStrip = document.getElementById('nodeStrip');
+    const mapTitle = document.getElementById('mapTitle');
+    const stage = document.getElementById('stage');
+
+    let imgW = 1800, imgH = 1800;
+    let version = 'proposed'; // 'existing' | 'proposed' | 'diff'
+    let mode = 'relief';      // 'raw' | 'contrast' | 'relief'
+    let showGrid = true;
+    let showHex = true;
+    let pinnedPoints = [];
+
+    let existingData = null;
+    let proposedData = null;
+
+    const EXISTING_HEX_NODES = [
+      { id: 'N',  x: 1347, y: 584 },
+      { id: 'NE', x: 1629, y: 747 },
+      { id: 'SE', x: 1629, y: 1073 },
+      { id: 'S',  x: 1347, y: 1236 },
+      { id: 'SW', x: 1065, y: 1073 },
+      { id: 'NW', x: 1065, y: 747 },
+    ];
+
+    const PROPOSED_HEX_NODES = [
+      { id: 'N',  x: 1167, y: 584 },
+      { id: 'NE', x: 1449, y: 747 },
+      { id: 'SE', x: 1449, y: 1073 },
+      { id: 'S',  x: 1167, y: 1236 },
+      { id: 'SW', x: 885,  y: 1073 },
+      { id: 'NW', x: 885,  y: 747 },
+    ];
+
+    function activeNodes() {
+      return version === 'existing' ? EXISTING_HEX_NODES : PROPOSED_HEX_NODES;
+    }
+
+    function imageToData(img) {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const off = document.createElement('canvas');
+      off.width = w; off.height = h;
+      const octx = off.getContext('2d');
+      octx.drawImage(img, 0, 0);
+      return { width: w, height: h, imageData: octx.getImageData(0, 0, w, h) };
+    }
+
+    function loadUrl(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.src = src + (src.startsWith('blob:') ? '' : '?t=' + Date.now());
+        img.onload = () => resolve(imageToData(img));
+        img.onerror = reject;
+      });
+    }
+
+    function syncDimensions(w, h) {
+      imgW = w; imgH = h;
+      canvas.width = w; canvas.height = h;
+      stage.style.aspectRatio = `${w} / ${h}`;
+      mapTitle.textContent = `Heightmap Inspector (${w} × ${h})`;
+    }
+
+    // Try loading workspace project heightmaps automatically when served from repo root
+    Promise.allSettled([
+      loadUrl('../../projects/TheSet_Full_heightmap_pristine.png'),
+      loadUrl('../../projects/TheSet_Full_heightmap.png')
+    ]).then(([exRes, prRes]) => {
+      if (prRes.status === 'fulfilled') {
+        proposedData = prRes.value.imageData;
+        syncDimensions(prRes.value.width, prRes.value.height);
+      }
+      if (exRes.status === 'fulfilled') {
+        existingData = exRes.value.imageData;
+        if (!proposedData) {
+          proposedData = existingData;
+          syncDimensions(exRes.value.width, exRes.value.height);
+        }
+      } else if (proposedData) {
+        existingData = proposedData;
+      }
+      if (existingData && proposedData) {
+        render();
+      } else {
+        nodeStrip.textContent = 'No default project PNGs found at ../../projects/ — use "Load Base…" or "Load Compare…" above to open any heightmap.';
+      }
+    });
+
+    function handleFileInput(inputEl, target) {
+      inputEl.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        loadUrl(url).then((res) => {
+          URL.revokeObjectURL(url);
+          if (target === 'base') {
+            existingData = res.imageData;
+            if (!proposedData || proposedData.width !== res.width || proposedData.height !== res.height) {
+              proposedData = res.imageData;
+            }
+          } else {
+            proposedData = res.imageData;
+            if (!existingData || existingData.width !== res.width || existingData.height !== res.height) {
+              existingData = res.imageData;
+            }
+          }
+          syncDimensions(res.width, res.height);
+          render();
+        });
+      });
+    }
+    handleFileInput(document.getElementById('fileBase'), 'base');
+    handleFileInput(document.getElementById('fileCompare'), 'compare');
+
+    function shadePixel(v, outData, i) {
+      if (mode === 'raw') {
+        outData[i] = v; outData[i+1] = v; outData[i+2] = v; outData[i+3] = 255;
+      } else if (mode === 'contrast') {
+        if (v < 51) {
+          const t = v / 50;
+          outData[i] = Math.round(16 + t * 24);
+          outData[i+1] = Math.round(28 + t * 44);
+          outData[i+2] = Math.round(48 + t * 56);
+        } else {
+          const t = Math.min(1, (v - 51) / 70);
+          const g = Math.round(90 + t * 165);
+          outData[i] = g; outData[i+1] = g; outData[i+2] = g;
+        }
+        outData[i+3] = 255;
+      } else {
+        const h = Math.round((v / 255) * 100);
+        if (h < 20) {
+          const t = h / 19;
+          outData[i] = Math.round(45 + t * 45);
+          outData[i+1] = Math.round(78 + t * 55);
+          outData[i+2] = Math.round(115 + t * 40);
+        } else if (h < 30) {
+          outData[i] = 114; outData[i+1] = 158; outData[i+2] = 104;
+        } else if (h < 42) {
+          outData[i] = 164; outData[i+1] = 189; outData[i+2] = 110;
+        } else if (h < 60) {
+          outData[i] = 212; outData[i+1] = 186; outData[i+2] = 115;
+        } else if (h < 80) {
+          outData[i] = 176; outData[i+1] = 128; outData[i+2] = 88;
+        } else {
+          outData[i] = 242; outData[i+1] = 240; outData[i+2] = 236;
+        }
+        outData[i+3] = 255;
+      }
+    }
+
+    function activeData() {
+      return version === 'existing' ? existingData : proposedData;
+    }
+
+    function updateNodeStrip() {
+      const data = activeData();
+      if (!data) return;
+      if (!showHex || imgW !== 1800 || imgH !== 1800) {
+        const pins = pinnedPoints.map((p, idx) => `<span class="pill">#${idx+1} ${p.grid} (${p.x},${p.y}) · ${p.ft.toLocaleString()}ft</span>`).join(' ');
+        nodeStrip.innerHTML = pins || 'Click anywhere on the map to pin coordinates (double-click to clear pins).';
+        return;
+      }
+      const nodes = activeNodes();
+      const label = version === 'existing' ? 'Base / Existing' : (version === 'proposed' ? 'Current / Proposed' : 'Diff Overlay');
+      const chips = nodes.map(n => {
+        const v = data.data[(n.y * imgW + n.x) * 4];
+        const isLand = v >= 51;
+        const az = Math.round((v / 255) * 100);
+        const ft = isLand ? Math.round(Math.pow(Math.max(0, az - 18), 2) * 3.28084) : 0;
+        return `<span class="pill ${isLand ? 'land' : 'sea'}">${n.id} (${n.x},${n.y}): ${isLand ? 'LAND' : 'SEA'} · ${ft.toLocaleString()}ft</span>`;
+      }).join('');
+      const xEast = nodes[1].x;
+      let onLandCount = 0;
+      const y0 = nodes[1].y, y1 = nodes[2].y;
+      for (let yy = y0; yy <= y1; yy++) {
+        if (data.data[(yy * imgW + xEast) * 4] >= 51) onLandCount++;
+      }
+      const pct = Math.round((onLandCount / (y1 - y0 + 1)) * 100);
+      nodeStrip.innerHTML = `<strong style="color:#e6e4dd">${label}:</strong> ${chips} <span class="pill">NE→SE Land: ${pct}%</span>`;
+    }
+
+    function render() {
+      if (!existingData || !proposedData) return;
+      const out = ctx.createImageData(imgW, imgH);
+      const ex = existingData.data;
+      const pr = proposedData.data;
+      const d = out.data;
+
+      for (let i = 0; i < pr.length; i += 4) {
+        const vEx = ex[i];
+        const vPr = pr[i];
+        if (version === 'diff') {
+          shadePixel(vEx, d, i);
+          const newLand = vEx < 51 && vPr >= 51;
+          const delta = vPr - vEx;
+          if (newLand) {
+            d[i] = Math.round(d[i] * 0.25 + 34 * 0.75);
+            d[i+1] = Math.round(d[i+1] * 0.25 + 211 * 0.75);
+            d[i+2] = Math.round(d[i+2] * 0.25 + 238 * 0.75);
+          } else if (Math.abs(delta) >= 4) {
+            const w = Math.min(0.75, Math.abs(delta) / 48);
+            if (delta > 0) {
+              d[i] = Math.round(d[i] * (1 - w) + 250 * w);
+              d[i+1] = Math.round(d[i+1] * (1 - w) + 204 * w);
+              d[i+2] = Math.round(d[i+2] * (1 - w) + 21 * w);
+            } else {
+              d[i] = Math.round(d[i] * (1 - w) + 192 * w);
+              d[i+1] = Math.round(d[i+1] * (1 - w) + 132 * w);
+              d[i+2] = Math.round(d[i+2] * (1 - w) + 252 * w);
+            }
+          }
+        } else {
+          shadePixel(version === 'existing' ? vEx : vPr, d, i);
+        }
+      }
+      ctx.putImageData(out, 0, 0);
+
+      if (showGrid) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = Math.max(1.5, imgW / 900);
+        const fontPx = Math.max(16, Math.round(imgW / 64));
+        ctx.font = `bold ${fontPx}px ui-monospace, monospace`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        const cols = 'ABCDEFGHIJ';
+        const stepX = imgW / 10, stepY = imgH / 10;
+        for (let k = 0; k < 10; k++) {
+          const px = k * stepX, py = k * stepY;
+          if (k > 0) {
+            ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, imgH); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(imgW, py); ctx.stroke();
+          }
+          ctx.fillText(cols[k], px + 12, fontPx + 6);
+          ctx.fillText(String(k + 1), 10, py + fontPx + 8);
+        }
+        ctx.restore();
+      }
+
+      if (showHex && imgW === 1800 && imgH === 1800) {
+        const cur = activeData().data;
+        const nodes = activeNodes();
+        const centerX = nodes[0].x;
+        ctx.save();
+        if (version === 'diff') {
+          ctx.save();
+          ctx.setLineDash([12, 10]);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          EXISTING_HEX_NODES.forEach((n, idx) => idx === 0 ? ctx.moveTo(n.x, n.y) : ctx.lineTo(n.x, n.y));
+          ctx.closePath();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.strokeStyle = '#ff6b4a';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        nodes.forEach((n, idx) => idx === 0 ? ctx.moveTo(n.x, n.y) : ctx.lineTo(n.x, n.y));
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.font = 'bold 24px ui-monospace, monospace';
+        nodes.forEach((n) => {
+          const v = cur[(n.y * imgW + n.x) * 4];
+          const isLand = v >= 51;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, 11, 0, Math.PI * 2);
+          ctx.fillStyle = isLand ? '#22c55e' : '#ef4444';
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#111111';
+          ctx.stroke();
+
+          const dx = n.x >= centerX ? 16 : -78;
+          const dy = n.y <= 620 ? -14 : 18;
+          ctx.fillStyle = 'rgba(17, 17, 17, 0.78)';
+          ctx.fillRect(n.x + dx - 4, n.y + dy - 22, 66, 28);
+          ctx.fillStyle = isLand ? '#86efac' : '#fca5a5';
+          ctx.fillText(n.id, n.x + dx + 2, n.y + dy);
+        });
+        ctx.restore();
+      }
+
+      if (pinnedPoints.length) {
+        ctx.save();
+        ctx.font = 'bold 20px ui-monospace, monospace';
+        pinnedPoints.forEach((p, idx) => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#0f172a';
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(p.x + 12, p.y - 16, 145, 24);
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillText(`#${idx+1} (${p.x},${p.y})`, p.x + 16, p.y + 2);
+        });
+        ctx.restore();
+      }
+
+      updateNodeStrip();
+    }
+
+    function setVersion(v, btnId) {
+      version = v;
+      document.getElementById('verExisting').className = btnId === 'verExisting' ? 'active' : '';
+      document.getElementById('verProposed').className = btnId === 'verProposed' ? 'active' : '';
+      document.getElementById('verDiff').className = btnId === 'verDiff' ? 'diff-active' : '';
+      render();
+    }
+    function setMode(m, btnId) {
+      mode = m;
+      for (const id of ['modeRaw', 'modeContrast', 'modeRelief']) {
+        document.getElementById(id).classList.toggle('active', id === btnId);
+      }
+      render();
+    }
+
+    document.getElementById('verExisting').onclick = () => setVersion('existing', 'verExisting');
+    document.getElementById('verProposed').onclick = () => setVersion('proposed', 'verProposed');
+    document.getElementById('verDiff').onclick = () => setVersion('diff', 'verDiff');
+    document.getElementById('modeRaw').onclick = () => setMode('raw', 'modeRaw');
+    document.getElementById('modeContrast').onclick = () => setMode('contrast', 'modeContrast');
+    document.getElementById('modeRelief').onclick = () => setMode('relief', 'modeRelief');
+    document.getElementById('toggleGrid').onclick = (e) => {
+      showGrid = !showGrid;
+      e.currentTarget.classList.toggle('active', showGrid);
+      render();
+    };
+    document.getElementById('toggleHex').onclick = (e) => {
+      showHex = !showHex;
+      e.currentTarget.classList.toggle('active', showHex);
+      render();
+    };
+
+    function sampleAtEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.max(0, Math.min(imgW - 1, Math.floor(((e.clientX - rect.left) / rect.width) * imgW)));
+      const y = Math.max(0, Math.min(imgH - 1, Math.floor(((e.clientY - rect.top) / rect.height) * imgH)));
+      const idx = (y * imgW + x) * 4;
+      const vEx = existingData.data[idx];
+      const vPr = proposedData.data[idx];
+      const gray = version === 'existing' ? vEx : vPr;
+      const az = Math.round((gray / 255) * 100);
+      const ft = az >= 20 ? Math.round(Math.pow(az - 18, 2) * 3.28084) : 0;
+      const col = 'ABCDEFGHIJ'[Math.min(9, Math.floor((x / imgW) * 10))];
+      const row = Math.min(10, Math.floor((y / imgH) * 10) + 1);
+      return { x, y, vEx, vPr, gray, az, ft, grid: `${col}${row}` };
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (!existingData || !proposedData) return;
+      const s = sampleAtEvent(e);
+      const deltaStr = version === 'diff' ? ` · Δgray: ${s.vPr - s.vEx >= 0 ? '+' : ''}${s.vPr - s.vEx}` : '';
+      readout.textContent = `${s.grid} (${s.x}, ${s.y}) · Gray: ${s.gray}/255 · Azgaar: ${s.az}/100 (~${s.ft.toLocaleString()} ft, ${s.az >= 20 ? 'Land' : 'Water'})${deltaStr}`;
+    });
+
+    canvas.addEventListener('click', (e) => {
+      if (!existingData || !proposedData) return;
+      pinnedPoints.push(sampleAtEvent(e));
+      render();
+    });
+
+    canvas.addEventListener('dblclick', () => {
+      pinnedPoints = [];
+      render();
+    });
+  </script>
+</body>
+</html>

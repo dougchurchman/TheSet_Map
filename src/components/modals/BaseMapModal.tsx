@@ -94,17 +94,19 @@ export function BaseMapModal({ open, onClose }: BaseMapModalProps) {
           />
           <span>Project Default Base Map (resizes canvas to match image)</span>
         </label>
-        <label className="checkbox-row">
-          <input
-            type="radio"
-            name="base-map-scope"
-            checked={scope === 'era'}
-            onChange={() => setScope('era')}
-          />
-          <span>
-            Current Era Only: <strong>{activeEra?.name}</strong> (great for cataclysms)
-          </span>
-        </label>
+        {activeEra && (
+          <label className="checkbox-row">
+            <input
+              type="radio"
+              name="base-map-scope"
+              checked={scope === 'era'}
+              onChange={() => setScope('era')}
+            />
+            <span>
+              Current Era Only: <strong>{activeEra.name}</strong> (great for cataclysms)
+            </span>
+          </label>
+        )}
       </div>
 
       <label

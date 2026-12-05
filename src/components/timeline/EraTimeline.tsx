@@ -30,6 +30,10 @@ export function EraTimeline() {
   const [editSubtitle, setEditSubtitle] = useState('');
 
   const sortedEras = getSortedEras(project.eras);
+  if (sortedEras.length === 0) {
+    return null;
+  }
+
   const editingEra = editingEraId
     ? sortedEras.find((e) => e.id === editingEraId)
     : undefined;

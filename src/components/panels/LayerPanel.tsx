@@ -40,11 +40,16 @@ export function LayerPanel() {
   const layersTopDown = [...getSortedLayers(project.layers)].reverse();
 
   const handleAddLayer = () => {
-    addLayer(`Layer ${project.layers.length + 1}`, {
-      mode: 'range',
-      startEraId: activeEraId,
-      endEraId: activeEraId,
-    });
+    addLayer(
+      `Layer ${project.layers.length + 1}`,
+      sortedEras.length > 0
+        ? {
+            mode: 'range',
+            startEraId: activeEraId,
+            endEraId: activeEraId,
+          }
+        : { mode: 'timeless' },
+    );
   };
 
   const renderLayerOptions = (layer: Layer) => {
@@ -106,38 +111,40 @@ export function LayerPanel() {
           </label>
         </div>
 
-        <label className="field-label">
-          Era Scope
-          <select
-            className="select"
-            style={{ marginTop: '0.2rem' }}
-            value={spanMode}
-            onChange={(e) => {
-              const mode = e.target.value;
-              if (mode === 'timeless') {
-                updateSpan({ mode: 'timeless' });
-              } else if (mode === 'single') {
-                updateSpan({
-                  mode: 'range',
-                  startEraId: activeEraId,
-                  endEraId: activeEraId,
-                });
-              } else {
-                updateSpan({
-                  mode: 'range',
-                  startEraId: layer.eraSpan.startEraId ?? activeEraId,
-                  endEraId: null,
-                });
-              }
-            }}
-          >
-            <option value="timeless">All Eras</option>
-            <option value="single">Single Era Only</option>
-            <option value="range">Era Range</option>
-          </select>
-        </label>
+        {sortedEras.length > 0 && (
+          <label className="field-label">
+            Era Scope
+            <select
+              className="select"
+              style={{ marginTop: '0.2rem' }}
+              value={spanMode}
+              onChange={(e) => {
+                const mode = e.target.value;
+                if (mode === 'timeless') {
+                  updateSpan({ mode: 'timeless' });
+                } else if (mode === 'single') {
+                  updateSpan({
+                    mode: 'range',
+                    startEraId: activeEraId,
+                    endEraId: activeEraId,
+                  });
+                } else {
+                  updateSpan({
+                    mode: 'range',
+                    startEraId: layer.eraSpan.startEraId ?? activeEraId,
+                    endEraId: null,
+                  });
+                }
+              }}
+            >
+              <option value="timeless">All Eras</option>
+              <option value="single">Single Era Only</option>
+              <option value="range">Era Range</option>
+            </select>
+          </label>
+        )}
 
-        {layer.eraSpan.mode === 'range' && (
+        {sortedEras.length > 0 && layer.eraSpan.mode === 'range' && (
           <div className="field-row" style={{ marginBottom: 0 }}>
             <label className="field-label">
               From
@@ -284,6 +291,30 @@ export function LayerPanel() {
       </div>
 
       <div className="layer-list">
+        {project.layers.length === 0 && (
+          <div
+            style={{
+              padding: '0.85rem 0.75rem',
+              borderRadius: '8px',
+              border: '1px dashed var(--border-subtle)',
+              color: 'var(--ink-secondary)',
+              fontSize: '0.875rem',
+              lineHeight: 1.45,
+            }}
+          >
+            <div style={{ marginBottom: '0.55rem' }}>
+              No layers yet. Add a layer when you are ready to draw or place markers.
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-compact"
+              onClick={handleAddLayer}
+            >
+              <Plus size={15} />
+              Create First Layer
+            </button>
+          </div>
+        )}
         {layersTopDown.map((layer) => {
           const inCurrentEra = isEraInSpan(
             activeEraId,
@@ -361,16 +392,18 @@ export function LayerPanel() {
         })}
       </div>
 
-      <div style={{ marginTop: '0.65rem', paddingTop: '0.4rem', borderTop: '1px solid var(--border-hairline)' }}>
-        <label className="checkbox-row" style={{ color: 'var(--ink-secondary)', fontSize: '0.875rem' }}>
-          <input
-            type="checkbox"
-            checked={showOtherEraLayers}
-            onChange={(e) => setShowOtherEraLayers(e.target.checked)}
-          />
-          <span>Show inactive Era layers</span>
-        </label>
-      </div>
+      {sortedEras.length > 0 && (
+        <div style={{ marginTop: '0.65rem', paddingTop: '0.4rem', borderTop: '1px solid var(--border-hairline)' }}>
+          <label className="checkbox-row" style={{ color: 'var(--ink-secondary)', fontSize: '0.875rem' }}>
+            <input
+              type="checkbox"
+              checked={showOtherEraLayers}
+              onChange={(e) => setShowOtherEraLayers(e.target.checked)}
+            />
+            <span>Show inactive Era layers</span>
+          </label>
+        </div>
+      )}
     </section>
   );
 }

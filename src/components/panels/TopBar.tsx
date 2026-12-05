@@ -395,13 +395,15 @@ export function TopBar({
           >
             Edit
           </button>
-          <button
-            type="button"
-            aria-pressed={mode === 'compare'}
-            onClick={() => setMode('compare')}
-          >
-            Compare
-          </button>
+          {project.eras.length >= 2 && (
+            <button
+              type="button"
+              aria-pressed={mode === 'compare'}
+              onClick={() => setMode('compare')}
+            >
+              Compare
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={mode === 'present'}

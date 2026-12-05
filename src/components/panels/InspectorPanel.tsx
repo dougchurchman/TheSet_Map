@@ -669,7 +669,7 @@ export function InspectorPanel() {
         {selectedFeature.type === 'label' && renderLabelControls(selectedFeature)}
 
         <details className="inspector-details">
-          <summary>Chronology & DM Visibility</summary>
+          <summary>{sortedEras.length > 0 ? 'Chronology & DM Visibility' : 'DM Visibility'}</summary>
           <div style={{ marginTop: '0.45rem' }}>
             <label className="checkbox-row">
               <input
@@ -680,88 +680,92 @@ export function InspectorPanel() {
               <span>DM-Only Secret</span>
             </label>
 
-            <div className="field-group" style={{ marginTop: '0.4rem' }}>
-              <label htmlFor="feat-era-override" className="field-label">
-                Era Visibility
-              </label>
-              <select
-                id="feat-era-override"
-                className="select"
-                value={overrideMode}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === 'inherit') setOverride(null);
-                  else if (val === 'timeless') setOverride({ mode: 'timeless' });
-                  else {
-                    setOverride({
-                      mode: 'range',
-                      startEraId: activeEraId,
-                      endEraId: null,
-                    });
-                  }
-                }}
-              >
-                <option value="inherit">Inherit from Layer</option>
-                <option value="timeless">Override: All Eras</option>
-                <option value="range">Override: Era Range</option>
-              </select>
-            </div>
-
-            {selectedFeature.eraSpanOverride?.mode === 'range' && (
-              <div className="field-row">
-                <label className="field-label">
-                  From
+            {sortedEras.length > 0 && (
+              <>
+                <div className="field-group" style={{ marginTop: '0.4rem' }}>
+                  <label htmlFor="feat-era-override" className="field-label">
+                    Era Visibility
+                  </label>
                   <select
+                    id="feat-era-override"
                     className="select"
-                    value={
-                      selectedFeature.eraSpanOverride.startEraId ??
-                      sortedEras[0]?.id ??
-                      ''
-                    }
-                    onChange={(e) =>
-                      setOverride({
-                        mode: 'range',
-                        startEraId: e.target.value,
-                        endEraId: selectedFeature.eraSpanOverride?.endEraId ?? null,
-                      })
-                    }
+                    value={overrideMode}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'inherit') setOverride(null);
+                      else if (val === 'timeless') setOverride({ mode: 'timeless' });
+                      else {
+                        setOverride({
+                          mode: 'range',
+                          startEraId: activeEraId,
+                          endEraId: null,
+                        });
+                      }
+                    }}
                   >
-                    {sortedEras.map((era) => (
-                      <option key={era.id} value={era.id}>
-                        {era.name}
-                      </option>
-                    ))}
+                    <option value="inherit">Inherit from Layer</option>
+                    <option value="timeless">Override: All Eras</option>
+                    <option value="range">Override: Era Range</option>
                   </select>
-                </label>
+                </div>
 
-                <label className="field-label">
-                  To
-                  <select
-                    className="select"
-                    value={
-                      selectedFeature.eraSpanOverride.endEraId ?? '__onward__'
-                    }
-                    onChange={(e) =>
-                      setOverride({
-                        mode: 'range',
-                        startEraId:
-                          selectedFeature.eraSpanOverride?.startEraId ??
+                {selectedFeature.eraSpanOverride?.mode === 'range' && (
+                  <div className="field-row">
+                    <label className="field-label">
+                      From
+                      <select
+                        className="select"
+                        value={
+                          selectedFeature.eraSpanOverride.startEraId ??
                           sortedEras[0]?.id ??
-                          activeEraId,
-                        endEraId:
-                          e.target.value === '__onward__' ? null : e.target.value,
-                      })
-                    }
-                  >
-                    <option value="__onward__">Onward</option>
-                    {sortedEras.map((era) => (
-                      <option key={era.id} value={era.id}>
-                        {era.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
+                          ''
+                        }
+                        onChange={(e) =>
+                          setOverride({
+                            mode: 'range',
+                            startEraId: e.target.value,
+                            endEraId: selectedFeature.eraSpanOverride?.endEraId ?? null,
+                          })
+                        }
+                      >
+                        {sortedEras.map((era) => (
+                          <option key={era.id} value={era.id}>
+                            {era.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="field-label">
+                      To
+                      <select
+                        className="select"
+                        value={
+                          selectedFeature.eraSpanOverride.endEraId ?? '__onward__'
+                        }
+                        onChange={(e) =>
+                          setOverride({
+                            mode: 'range',
+                            startEraId:
+                              selectedFeature.eraSpanOverride?.startEraId ??
+                              sortedEras[0]?.id ??
+                              activeEraId,
+                            endEraId:
+                              e.target.value === '__onward__' ? null : e.target.value,
+                          })
+                        }
+                      >
+                        <option value="__onward__">Onward</option>
+                        {sortedEras.map((era) => (
+                          <option key={era.id} value={era.id}>
+                            {era.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </details>

@@ -27,7 +27,7 @@ export function isEraInSpan(
   span: EraSpan,
   eras: Era[],
 ): boolean {
-  if (span.mode === 'timeless') {
+  if (eras.length === 0 || span.mode === 'timeless') {
     return true;
   }
 
@@ -148,6 +148,9 @@ export function getVisibleFeaturesForEra(
 }
 
 export function formatEraSpanSummary(span: EraSpan, eras: Era[]): string {
+  if (eras.length === 0) {
+    return 'Always';
+  }
   if (span.mode === 'timeless') {
     return 'All Eras';
   }

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { cloneLayerForEra, getSortedEras, getSortedLayers } from '../model/chronology';
-import { createCleanStarterProject } from '../model/demoProject';
+import { createTheSetTerrainProject } from '../model/demoProject';
 import {
   createBlankProject,
   createId,
@@ -155,7 +155,7 @@ function pushPast(past: MapProject[], current: MapProject): MapProject[] {
 function resolveInitialIds(project: MapProject) {
   const eras = getSortedEras(project.eras);
   const layers = getSortedLayers(project.layers);
-  const firstEraId = eras[0]?.id ?? createId();
+  const firstEraId = eras[0]?.id ?? '';
   const lastEraId = eras[eras.length - 1]?.id ?? firstEraId;
   const networkOrFirstLayer =
     layers.find(
@@ -172,7 +172,7 @@ function resolveInitialIds(project: MapProject) {
   };
 }
 
-const initialProject = createCleanStarterProject();
+const initialProject = createTheSetTerrainProject();
 const initialIds = resolveInitialIds(initialProject);
 
 export const useMapStore = create<MapStoreState>((set, get) => ({

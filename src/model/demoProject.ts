@@ -1,13 +1,68 @@
 import cleanBaseMapUrl from '../assets/clean-base-map.jpg?inline';
+import thesetFullTerrainUrl from '../assets/theset-full-terrain.jpg?inline';
 import { createId, type MapProject } from './schema';
 
 export const CLEAN_MAP_WIDTH = 1800;
 export const CLEAN_MAP_HEIGHT = 1800;
 export const CLEAN_MAP_PIXELS_PER_MILE = 0.347;
 
+export const TERRAIN_MAP_WIDTH = 3600;
+export const TERRAIN_MAP_HEIGHT = 3600;
+export const TERRAIN_MAP_PIXELS_PER_MILE = 655 / 1800;
+
 const RESAMPLE_SCALE = 1.654602;
 const OFFSET_X = 9.0;
 const OFFSET_Y = 262.98;
+
+export function createTheSetTerrainProject(name = 'TheSet_Full'): MapProject {
+  const projectId = createId();
+  const baseMapId = createId();
+
+  return {
+    schemaVersion: 1,
+    id: projectId,
+    name,
+    updatedAt: new Date().toISOString(),
+    canvas: {
+      width: TERRAIN_MAP_WIDTH,
+      height: TERRAIN_MAP_HEIGHT,
+      backgroundColor: '#d4e2ec',
+      defaultBaseMapAssetId: baseMapId,
+    },
+    scale: {
+      pixelsPerUnit: TERRAIN_MAP_PIXELS_PER_MILE,
+      unit: 'mi',
+      showScaleBar: true,
+    },
+    grid: {
+      type: 'none',
+      cellSizeUnits: 250,
+      color: '#1C1B1A',
+      opacity: 0.18,
+    },
+    eras: [
+      {
+        id: createId(),
+        name: 'Pre-History',
+        order: 0,
+        baseMapAssetId: null,
+      },
+    ],
+    layers: [],
+    features: [],
+    assets: {
+      [baseMapId]: {
+        id: baseMapId,
+        kind: 'base-map',
+        name: 'TheSet_Full Plain Base Map (3600x3600)',
+        mimeType: 'image/jpeg',
+        dataUrl: thesetFullTerrainUrl,
+        width: TERRAIN_MAP_WIDTH,
+        height: TERRAIN_MAP_HEIGHT,
+      },
+    },
+  };
+}
 
 export function createCleanStarterProject(name = 'TheSet Atlas'): MapProject {
   const projectId = createId();

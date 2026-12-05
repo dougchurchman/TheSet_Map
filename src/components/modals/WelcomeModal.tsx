@@ -3,6 +3,7 @@ import { Compass, FilePlus2, Image as ImageIcon, Map as MapIcon, Trash2 } from '
 import {
   createCleanStarterProject,
   createDemoProject,
+  createTheSetTerrainProject,
 } from '../../model/demoProject';
 import { createBlankProject } from '../../model/schema';
 import {
@@ -34,6 +35,10 @@ export function WelcomeModal({
       .then(setRecent)
       .catch(() => setRecent([]));
   }, [open]);
+
+  const handleOpenTerrainStarter = () => {
+    loadProject(createTheSetTerrainProject(), true);
+  };
 
   const handleOpenCleanStarter = () => {
     loadProject(createCleanStarterProject(), true);
@@ -84,12 +89,31 @@ export function WelcomeModal({
             whiteSpace: 'normal',
             textAlign: 'center',
           }}
+          onClick={handleOpenTerrainStarter}
+        >
+          <MapIcon size={24} />
+          <span>TheSet_Full Terrain</span>
+          <span style={{ fontSize: '0.84rem', fontWeight: 400, opacity: 0.92 }}>
+            Azgaar terrain, 0 layers, Pre-History
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="btn"
+          style={{
+            flexDirection: 'column',
+            minHeight: '108px',
+            padding: '0.8rem',
+            whiteSpace: 'normal',
+            textAlign: 'center',
+          }}
           onClick={handleOpenCleanStarter}
         >
           <MapIcon size={24} />
           <span>Clean Starter Map</span>
-          <span style={{ fontSize: '0.84rem', fontWeight: 400, opacity: 0.92 }}>
-            Clean borders & water only
+          <span style={{ fontSize: '0.84rem', fontWeight: 400, color: 'var(--ink-secondary)' }}>
+            Uncolored borders & water
           </span>
         </button>
 

@@ -148,44 +148,48 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
         </button>
       </div>
 
-      <h2
-        style={{
-          margin: '0 0 0.5rem 0',
-          fontFamily: 'var(--font-display)',
-          fontSize: '1rem',
-        }}
-      >
-        Batch Export All Eras ({project.eras.length} Eras)
-      </h2>
-      <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          className="btn"
-          disabled={Boolean(busy)}
-          onClick={() =>
-            runAction('Bundling PNG ZIP…', () =>
-              downloadAllErasZip(project, 'png', pngScale, opts),
-            )
-          }
-        >
-          <Archive size={18} />
-          All Eras as PNG (.zip)
-        </button>
+      {project.eras.length > 0 && (
+        <>
+          <h2
+            style={{
+              margin: '0 0 0.5rem 0',
+              fontFamily: 'var(--font-display)',
+              fontSize: '1rem',
+            }}
+          >
+            Batch Export All Eras ({project.eras.length} Eras)
+          </h2>
+          <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn"
+              disabled={Boolean(busy)}
+              onClick={() =>
+                runAction('Bundling PNG ZIP…', () =>
+                  downloadAllErasZip(project, 'png', pngScale, opts),
+                )
+              }
+            >
+              <Archive size={18} />
+              All Eras as PNG (.zip)
+            </button>
 
-        <button
-          type="button"
-          className="btn"
-          disabled={Boolean(busy)}
-          onClick={() =>
-            runAction('Bundling SVG ZIP…', () =>
-              downloadAllErasZip(project, 'svg', pngScale, opts),
-            )
-          }
-        >
-          <Archive size={18} />
-          All Eras as SVG (.zip)
-        </button>
-      </div>
+            <button
+              type="button"
+              className="btn"
+              disabled={Boolean(busy)}
+              onClick={() =>
+                runAction('Bundling SVG ZIP…', () =>
+                  downloadAllErasZip(project, 'svg', pngScale, opts),
+                )
+              }
+            >
+              <Archive size={18} />
+              All Eras as SVG (.zip)
+            </button>
+          </div>
+        </>
+      )}
 
       {busy && (
         <p style={{ marginTop: '0.85rem', fontWeight: 700, color: 'var(--accent)' }}>

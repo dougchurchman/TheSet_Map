@@ -2,10 +2,23 @@ import { describe, expect, it } from 'vitest';
 import {
   createCleanStarterProject,
   createDemoProject,
+  createTheSetTerrainProject,
 } from '../model/demoProject';
 import { parseProjectFromJson, sanitizeFileName, serializeProjectToJson } from './storage';
 
 describe('storage serialization', () => {
+  it('creates TheSet_Full terrain project with zero layers, Pre-History era, and Azgaar terrain base map', () => {
+    const terrain = createTheSetTerrainProject();
+    expect(terrain.name).toBe('TheSet_Full');
+    expect(terrain.layers).toHaveLength(0);
+    expect(terrain.features).toHaveLength(0);
+    expect(terrain.eras).toHaveLength(1);
+    expect(terrain.eras[0]?.name).toBe('Pre-History');
+    expect(terrain.canvas.width).toBe(3600);
+    expect(terrain.canvas.height).toBe(3600);
+    expect(Object.keys(terrain.assets)).toHaveLength(1);
+  });
+
   it('creates a clean starter project with zero pre-placed features and one clean base map', () => {
     const starter = createCleanStarterProject();
     expect(starter.features).toHaveLength(0);

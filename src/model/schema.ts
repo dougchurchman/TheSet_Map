@@ -291,8 +291,8 @@ export function validateProjectJson(
   if (!isPlainObject(raw.grid)) {
     return { ok: false, error: 'Project grid configuration is missing.' };
   }
-  if (!Array.isArray(raw.eras) || raw.eras.length === 0) {
-    return { ok: false, error: 'Project must define at least one Era.' };
+  if (!Array.isArray(raw.eras)) {
+    return { ok: false, error: 'Project eras must be an array.' };
   }
   for (const era of raw.eras) {
     if (!isPlainObject(era) || typeof era.id !== 'string' || typeof era.name !== 'string') {

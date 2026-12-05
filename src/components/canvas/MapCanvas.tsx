@@ -38,15 +38,16 @@ import { useViewport } from './useViewport';
 const FLOATING_TOOLS: Array<{
   id: ToolId;
   label: string;
+  shortcut: string;
   icon: typeof MousePointer;
 }> = [
-  { id: 'select', label: 'Select', icon: MousePointer },
-  { id: 'pan', label: 'Pan', icon: Hand },
-  { id: 'icon', label: 'Icon', icon: MapPin },
-  { id: 'straight-line', label: 'Line', icon: Waypoints },
-  { id: 'region', label: 'Region', icon: Pentagon },
-  { id: 'path', label: 'Path', icon: Spline },
-  { id: 'label', label: 'Label', icon: Type },
+  { id: 'select', label: 'Select', shortcut: 'V (or Esc)', icon: MousePointer },
+  { id: 'pan', label: 'Pan', shortcut: 'H · Hold Space / Shift / Cmd', icon: Hand },
+  { id: 'icon', label: 'Icon', shortcut: 'I', icon: MapPin },
+  { id: 'straight-line', label: 'Line', shortcut: 'L', icon: Waypoints },
+  { id: 'region', label: 'Region', shortcut: 'R', icon: Pentagon },
+  { id: 'path', label: 'Path', shortcut: 'P', icon: Spline },
+  { id: 'label', label: 'Label', shortcut: 'T', icon: Type },
 ];
 
 type DragOperation =
@@ -95,6 +96,7 @@ export function MapCanvas() {
 
   const [spacePressed, setSpacePressed] = useState(false);
   const [shiftPressed, setShiftPressed] = useState(false);
+  const [metaPressed, setMetaPressed] = useState(false);
   const [dragOp, setDragOp] = useState<DragOperation | null>(null);
   const [cursorMapPt, setCursorMapPt] = useState<Point | null>(null);
 
@@ -245,6 +247,7 @@ export function MapCanvas() {
         setSpacePressed(true);
       }
       if (e.key === 'Shift') setShiftPressed(true);
+      if (e.key === 'Meta' || e.key === 'Control') setMetaPressed(true);
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -260,9 +263,8 @@ export function MapCanvas() {
         setDraftLineNodes([]);
         setDraftPoints([]);
         setCalibrationPts([]);
-        if (activeTool === 'calibrate-scale') {
-          setActiveTool('select');
-        }
+        setSelectedFeatureIds([]);
+        setActiveTool('select');
       } else if (e.key === 'Enter') {
         if (activeTool === 'straight-line' && draftLineNodes.length >= 2) {
           finishDraftLine(toolDefaults.lineClosed);
@@ -282,19 +284,47 @@ export function MapCanvas() {
         e.preventDefault();
         const el = stageRef.current;
         if (el) fitToContainer(el.clientWidth, el.clientHeight);
+      } else if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+        const lower = e.key.toLowerCase();
+        const toolByKey: Record<string, ToolId> = {
+          v: 'select',
+          h: 'pan',
+          i: 'icon',
+          l: 'straight-line',
+          r: 'region',
+          p: 'path',
+          t: 'label',
+        };
+        const nextTool = toolByKey[lower];
+        if (nextTool) {
+          e.preventDefault();
+          setDraftLineNodes([]);
+          setDraftPoints([]);
+          setCalibrationPts([]);
+          setActiveTool(nextTool);
+        }
       }
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.code === 'Space') setSpacePressed(false);
       if (e.key === 'Shift') setShiftPressed(false);
+      if (e.key === 'Meta' || e.key === 'Control') setMetaPressed(false);
+    };
+
+    const onWindowBlur = () => {
+      setSpacePressed(false);
+      setShiftPressed(false);
+      setMetaPressed(false);
     };
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onWindowBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onWindowBlur);
     };
   }, [
     activeTool,
@@ -307,6 +337,7 @@ export function MapCanvas() {
     deleteFeatures,
     fitToContainer,
     setActiveTool,
+    setSelectedFeatureIds,
     undo,
     redo,
   ]);
@@ -328,8 +359,25 @@ export function MapCanvas() {
     zoomAtPoint(factor, e.clientX - rect.left, e.clientY - rect.top);
   };
 
+  const isLineDrafting = activeTool === 'straight-line' && draftLineNodes.length > 0;
+  const isPanOverride = spacePressed || metaPressed || (shiftPressed && !isLineDrafting);
+  const effectiveTool: ToolId = isPanOverride ? 'pan' : activeTool;
+
+  const handleStagePointerDownCapture = (e: React.PointerEvent<SVGSVGElement>) => {
+    const modifierPan = e.metaKey || e.ctrlKey || (e.shiftKey && !isLineDrafting);
+    if (e.button === 1 || isPanOverride || activeTool === 'pan' || modifierPan) {
+      e.stopPropagation();
+      setDragOp({
+        kind: 'pan',
+        lastClientX: e.clientX,
+        lastClientY: e.clientY,
+      });
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+  };
+
   const handleStagePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (e.button === 1 || spacePressed || activeTool === 'pan') {
+    if (e.button === 1 || isPanOverride || activeTool === 'pan') {
       setDragOp({
         kind: 'pan',
         lastClientX: e.clientX,
@@ -716,7 +764,7 @@ export function MapCanvas() {
   };
 
   const cursorCss =
-    spacePressed || activeTool === 'pan' || dragOp?.kind === 'pan'
+    isPanOverride || activeTool === 'pan' || dragOp?.kind === 'pan'
       ? dragOp?.kind === 'pan'
         ? 'grabbing'
         : 'grab'
@@ -733,6 +781,7 @@ export function MapCanvas() {
         className="map-svg-viewport"
         style={{ cursor: cursorCss }}
         onWheel={handleWheel}
+        onPointerDownCapture={handleStagePointerDownCapture}
         onPointerDown={handleStagePointerDown}
         onPointerMove={handleStagePointerMove}
         onPointerUp={handleStagePointerUp}
@@ -892,7 +941,8 @@ export function MapCanvas() {
                 key={tool.id}
                 type="button"
                 className="tool-pill-btn"
-                aria-pressed={activeTool === tool.id}
+                title={`${tool.label} (${tool.shortcut})`}
+                aria-pressed={effectiveTool === tool.id}
                 onClick={() => setActiveTool(tool.id)}
               >
                 <Icon size={16} aria-hidden="true" />
@@ -1090,7 +1140,10 @@ export function MapCanvas() {
           </div>
         )}
 
-        {(ghostEra || activeLayerLocked) && (
+        {(ghostEra ||
+          activeLayerLocked ||
+          (!activeLayerId &&
+            ['icon', 'straight-line', 'region', 'path', 'label'].includes(activeTool))) && (
           <div className="floating-subbar" style={{ fontSize: '0.875rem' }}>
             {ghostEra && (
               <span>
@@ -1100,6 +1153,12 @@ export function MapCanvas() {
             {activeLayerLocked && (
               <span style={{ color: 'var(--danger)' }}>Active layer is locked</span>
             )}
+            {!activeLayerId &&
+              ['icon', 'straight-line', 'region', 'path', 'label'].includes(activeTool) && (
+                <span style={{ color: 'var(--danger)' }}>
+                  No layers yet — create a layer first
+                </span>
+              )}
           </div>
         )}
       </div>
