@@ -94,7 +94,8 @@ export interface RegionFeature extends BaseFeature {
   fillOpacity: number;
   strokeColor: string;
   strokeWidth: number;
-  strokeStyle: 'solid' | 'dashed';
+  strokeStyle: 'solid' | 'dashed' | 'dotted' | 'none';
+  fillStyle?: 'solid' | 'radial-fade';
   showLabel: boolean;
   labelFontSize: number;
   labelColor: string;

@@ -29,16 +29,41 @@ export function RegionRenderer({
   const center = polygonCentroid(region.points);
   const labelX = center.x + (region.labelOffset?.x ?? 0);
   const labelY = center.y + (region.labelOffset?.y ?? 0);
+  const isRadialFade = region.fillStyle === 'radial-fade';
+  const gradId = `region-radial-${region.id}`;
+  const dashArray =
+    region.strokeStyle === 'dashed'
+      ? '10 6'
+      : region.strokeStyle === 'dotted'
+        ? '3 6'
+        : undefined;
+  const effectiveStroke =
+    !isSelected && (region.strokeStyle === 'none' || region.strokeWidth <= 0)
+      ? 'none'
+      : isSelected
+        ? '#2A5B4E'
+        : region.strokeColor;
 
   return (
     <g data-feature-id={region.id}>
+      {isRadialFade && (
+        <defs>
+          <radialGradient id={gradId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={region.fillColor} stopOpacity={region.fillOpacity} />
+            <stop offset="25%" stopColor={region.fillColor} stopOpacity={region.fillOpacity * 0.92} />
+            <stop offset="48%" stopColor={region.fillColor} stopOpacity={region.fillOpacity * 0.42} />
+            <stop offset="72%" stopColor={region.fillColor} stopOpacity={region.fillOpacity * 0.16} />
+            <stop offset="100%" stopColor={region.fillColor} stopOpacity={0} />
+          </radialGradient>
+        </defs>
+      )}
       <path
         d={d}
-        fill={region.fillColor}
-        fillOpacity={region.fillOpacity}
-        stroke={isSelected ? '#2A5B4E' : region.strokeColor}
-        strokeWidth={isSelected ? region.strokeWidth + 1.5 : region.strokeWidth}
-        strokeDasharray={region.strokeStyle === 'dashed' ? '10 6' : undefined}
+        fill={isRadialFade ? `url(#${gradId})` : region.fillColor}
+        fillOpacity={isRadialFade ? 1 : region.fillOpacity}
+        stroke={effectiveStroke}
+        strokeWidth={isSelected ? Math.max(1.5, region.strokeWidth + 1.5) : region.strokeWidth}
+        strokeDasharray={dashArray}
         strokeLinejoin="round"
         style={{ cursor: interactive ? 'pointer' : undefined }}
         onPointerDown={
